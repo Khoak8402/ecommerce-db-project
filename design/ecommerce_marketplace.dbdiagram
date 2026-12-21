@@ -1,0 +1,1005 @@
+{
+  "version": "4.0.0",
+  "darkMode": true,
+  "gridEnabling": false,
+  "currentViewName": null,
+  "defaultView": {
+    "detailLevel": "All",
+    "relationshipMode": "All",
+    "tablePositions": [
+      {
+        "name": "Country",
+        "schemaName": "Identity",
+        "x": 2016,
+        "y": 2368
+      },
+      {
+        "name": "AdminAccount",
+        "schemaName": "Identity",
+        "x": 1416,
+        "y": 1840
+      },
+      {
+        "name": "User",
+        "schemaName": "Identity",
+        "x": 2688,
+        "y": 1552
+      },
+      {
+        "name": "UserPersonalInfo",
+        "schemaName": "Identity",
+        "x": 2304,
+        "y": 736
+      },
+      {
+        "name": "UserAddress",
+        "schemaName": "Identity",
+        "x": 1616,
+        "y": 1240
+      },
+      {
+        "name": "UserPaymentMethod",
+        "schemaName": "Identity",
+        "x": 3456,
+        "y": 2872
+      },
+      {
+        "name": "Shop",
+        "schemaName": "Seller",
+        "x": 2432,
+        "y": 2448
+      },
+      {
+        "name": "ShopMember",
+        "schemaName": "Seller",
+        "x": 3136,
+        "y": 1440
+      },
+      {
+        "name": "ShopPayout",
+        "schemaName": "Seller",
+        "x": 1696,
+        "y": 2672
+      },
+      {
+        "name": "Category",
+        "schemaName": "Catalog",
+        "x": 96,
+        "y": 784
+      },
+      {
+        "name": "CategoryAttribute",
+        "schemaName": "Catalog",
+        "x": 576,
+        "y": 48
+      },
+      {
+        "name": "Product",
+        "schemaName": "Catalog",
+        "x": 920,
+        "y": 1624
+      },
+      {
+        "name": "ProductDetail",
+        "schemaName": "Catalog",
+        "x": 1624,
+        "y": 2240
+      },
+      {
+        "name": "ProductMedia",
+        "schemaName": "Catalog",
+        "x": 48,
+        "y": 2352
+      },
+      {
+        "name": "ProductAttributeValue",
+        "schemaName": "Catalog",
+        "x": 456,
+        "y": 936
+      },
+      {
+        "name": "ProductOptionGroup",
+        "schemaName": "Catalog",
+        "x": 968,
+        "y": 728
+      },
+      {
+        "name": "ProductOptionValue",
+        "schemaName": "Catalog",
+        "x": 1368,
+        "y": 584
+      },
+      {
+        "name": "ProductVariant",
+        "schemaName": "Catalog",
+        "x": 1144,
+        "y": 2296
+      },
+      {
+        "name": "ProductVariantOption",
+        "schemaName": "Catalog",
+        "x": 840,
+        "y": 1368
+      },
+      {
+        "name": "InventoryTransaction",
+        "schemaName": "Catalog",
+        "x": 2560,
+        "y": 2080
+      },
+      {
+        "name": "ShippingMethod",
+        "schemaName": "Promotion",
+        "x": 680,
+        "y": 3424
+      },
+      {
+        "name": "Voucher",
+        "schemaName": "Promotion",
+        "x": 2120,
+        "y": 1736
+      },
+      {
+        "name": "UserVoucher",
+        "schemaName": "Promotion",
+        "x": 1880,
+        "y": 944
+      },
+      {
+        "name": "FlashSaleCampaign",
+        "schemaName": "Promotion",
+        "x": 2024,
+        "y": 4272
+      },
+      {
+        "name": "FlashSaleItem",
+        "schemaName": "Promotion",
+        "x": 1600,
+        "y": 3656
+      },
+      {
+        "name": "CartItem",
+        "schemaName": "Ordering",
+        "x": 2136,
+        "y": 1352
+      },
+      {
+        "name": "FullOrder",
+        "schemaName": "Ordering",
+        "x": 3008,
+        "y": 2472
+      },
+      {
+        "name": "SubOrder",
+        "schemaName": "Ordering",
+        "x": 2024,
+        "y": 3032
+      },
+      {
+        "name": "OrderItem",
+        "schemaName": "Ordering",
+        "x": 1072,
+        "y": 3704
+      },
+      {
+        "name": "OrderStatusLog",
+        "schemaName": "Ordering",
+        "x": 1576,
+        "y": 4360
+      },
+      {
+        "name": "Payment",
+        "schemaName": "Ordering",
+        "x": 3832,
+        "y": 2552
+      },
+      {
+        "name": "ReturnRequest",
+        "schemaName": "Ordering",
+        "x": 1232,
+        "y": 2928
+      },
+      {
+        "name": "Refund",
+        "schemaName": "Ordering",
+        "x": 2848,
+        "y": 3128
+      },
+      {
+        "name": "Review",
+        "schemaName": "Ordering",
+        "x": 1968,
+        "y": 4624
+      },
+      {
+        "name": "ShopAddress",
+        "schemaName": "Seller",
+        "x": 3120,
+        "y": 1840
+      }
+    ],
+    "tableGroupCollapseStates": [],
+    "stickyNoteLayouts": [],
+    "referencePaths": [
+      {
+        "firstFieldNames": [
+          "user_id"
+        ],
+        "firstTableName": "UserPersonalInfo",
+        "firstSchemaName": "Identity",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "user_id"
+        ],
+        "secondTableName": "User",
+        "secondSchemaName": "Identity",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "verified_by_admin_id"
+        ],
+        "firstTableName": "UserPersonalInfo",
+        "firstSchemaName": "Identity",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "admin_id"
+        ],
+        "secondTableName": "AdminAccount",
+        "secondSchemaName": "Identity",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "user_id"
+        ],
+        "firstTableName": "UserAddress",
+        "firstSchemaName": "Identity",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "user_id"
+        ],
+        "secondTableName": "User",
+        "secondSchemaName": "Identity",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "country_id"
+        ],
+        "firstTableName": "UserAddress",
+        "firstSchemaName": "Identity",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "country_id"
+        ],
+        "secondTableName": "Country",
+        "secondSchemaName": "Identity",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "user_id"
+        ],
+        "firstTableName": "UserPaymentMethod",
+        "firstSchemaName": "Identity",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "user_id"
+        ],
+        "secondTableName": "User",
+        "secondSchemaName": "Identity",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "shop_id"
+        ],
+        "firstTableName": "ShopMember",
+        "firstSchemaName": "Seller",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "shop_id"
+        ],
+        "secondTableName": "Shop",
+        "secondSchemaName": "Seller",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "user_id"
+        ],
+        "firstTableName": "ShopMember",
+        "firstSchemaName": "Seller",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "user_id"
+        ],
+        "secondTableName": "User",
+        "secondSchemaName": "Identity",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "shop_id"
+        ],
+        "firstTableName": "ShopPayout",
+        "firstSchemaName": "Seller",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "shop_id"
+        ],
+        "secondTableName": "Shop",
+        "secondSchemaName": "Seller",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "reviewed_by_admin_id"
+        ],
+        "firstTableName": "ShopPayout",
+        "firstSchemaName": "Seller",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "admin_id"
+        ],
+        "secondTableName": "AdminAccount",
+        "secondSchemaName": "Identity",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "parent_category_id"
+        ],
+        "firstTableName": "Category",
+        "firstSchemaName": "Catalog",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "category_id"
+        ],
+        "secondTableName": "Category",
+        "secondSchemaName": "Catalog",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "category_id"
+        ],
+        "firstTableName": "CategoryAttribute",
+        "firstSchemaName": "Catalog",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "category_id"
+        ],
+        "secondTableName": "Category",
+        "secondSchemaName": "Catalog",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "shop_id"
+        ],
+        "firstTableName": "Product",
+        "firstSchemaName": "Catalog",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "shop_id"
+        ],
+        "secondTableName": "Shop",
+        "secondSchemaName": "Seller",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "category_id"
+        ],
+        "firstTableName": "Product",
+        "firstSchemaName": "Catalog",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "category_id"
+        ],
+        "secondTableName": "Category",
+        "secondSchemaName": "Catalog",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "product_id"
+        ],
+        "firstTableName": "ProductDetail",
+        "firstSchemaName": "Catalog",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "product_id"
+        ],
+        "secondTableName": "Product",
+        "secondSchemaName": "Catalog",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "product_id"
+        ],
+        "firstTableName": "ProductMedia",
+        "firstSchemaName": "Catalog",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "product_id"
+        ],
+        "secondTableName": "Product",
+        "secondSchemaName": "Catalog",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "product_id"
+        ],
+        "firstTableName": "ProductAttributeValue",
+        "firstSchemaName": "Catalog",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "product_id"
+        ],
+        "secondTableName": "Product",
+        "secondSchemaName": "Catalog",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "attribute_id"
+        ],
+        "firstTableName": "ProductAttributeValue",
+        "firstSchemaName": "Catalog",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "attribute_id"
+        ],
+        "secondTableName": "CategoryAttribute",
+        "secondSchemaName": "Catalog",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "product_id"
+        ],
+        "firstTableName": "ProductOptionGroup",
+        "firstSchemaName": "Catalog",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "product_id"
+        ],
+        "secondTableName": "Product",
+        "secondSchemaName": "Catalog",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "option_group_id"
+        ],
+        "firstTableName": "ProductOptionValue",
+        "firstSchemaName": "Catalog",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "option_group_id"
+        ],
+        "secondTableName": "ProductOptionGroup",
+        "secondSchemaName": "Catalog",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "product_id"
+        ],
+        "firstTableName": "ProductVariant",
+        "firstSchemaName": "Catalog",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "product_id"
+        ],
+        "secondTableName": "Product",
+        "secondSchemaName": "Catalog",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "variant_id"
+        ],
+        "firstTableName": "ProductVariantOption",
+        "firstSchemaName": "Catalog",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "variant_id"
+        ],
+        "secondTableName": "ProductVariant",
+        "secondSchemaName": "Catalog",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "option_value_id"
+        ],
+        "firstTableName": "ProductVariantOption",
+        "firstSchemaName": "Catalog",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "option_value_id"
+        ],
+        "secondTableName": "ProductOptionValue",
+        "secondSchemaName": "Catalog",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "variant_id"
+        ],
+        "firstTableName": "InventoryTransaction",
+        "firstSchemaName": "Catalog",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "variant_id"
+        ],
+        "secondTableName": "ProductVariant",
+        "secondSchemaName": "Catalog",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "issue_shop_id"
+        ],
+        "firstTableName": "Voucher",
+        "firstSchemaName": "Promotion",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "shop_id"
+        ],
+        "secondTableName": "Shop",
+        "secondSchemaName": "Seller",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "created_by_admin_id"
+        ],
+        "firstTableName": "Voucher",
+        "firstSchemaName": "Promotion",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "admin_id"
+        ],
+        "secondTableName": "AdminAccount",
+        "secondSchemaName": "Identity",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "user_id"
+        ],
+        "firstTableName": "UserVoucher",
+        "firstSchemaName": "Promotion",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "user_id"
+        ],
+        "secondTableName": "User",
+        "secondSchemaName": "Identity",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "voucher_id"
+        ],
+        "firstTableName": "UserVoucher",
+        "firstSchemaName": "Promotion",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "voucher_id"
+        ],
+        "secondTableName": "Voucher",
+        "secondSchemaName": "Promotion",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "campaign_id"
+        ],
+        "firstTableName": "FlashSaleItem",
+        "firstSchemaName": "Promotion",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "campaign_id"
+        ],
+        "secondTableName": "FlashSaleCampaign",
+        "secondSchemaName": "Promotion",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "variant_id"
+        ],
+        "firstTableName": "FlashSaleItem",
+        "firstSchemaName": "Promotion",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "variant_id"
+        ],
+        "secondTableName": "ProductVariant",
+        "secondSchemaName": "Catalog",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "buyer_id"
+        ],
+        "firstTableName": "CartItem",
+        "firstSchemaName": "Ordering",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "user_id"
+        ],
+        "secondTableName": "User",
+        "secondSchemaName": "Identity",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "variant_id"
+        ],
+        "firstTableName": "CartItem",
+        "firstSchemaName": "Ordering",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "variant_id"
+        ],
+        "secondTableName": "ProductVariant",
+        "secondSchemaName": "Catalog",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "buyer_id"
+        ],
+        "firstTableName": "FullOrder",
+        "firstSchemaName": "Ordering",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "user_id"
+        ],
+        "secondTableName": "User",
+        "secondSchemaName": "Identity",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "platform_voucher_id"
+        ],
+        "firstTableName": "FullOrder",
+        "firstSchemaName": "Ordering",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "voucher_id"
+        ],
+        "secondTableName": "Voucher",
+        "secondSchemaName": "Promotion",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "full_order_id"
+        ],
+        "firstTableName": "SubOrder",
+        "firstSchemaName": "Ordering",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "full_order_id"
+        ],
+        "secondTableName": "FullOrder",
+        "secondSchemaName": "Ordering",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "shop_id"
+        ],
+        "firstTableName": "SubOrder",
+        "firstSchemaName": "Ordering",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "shop_id"
+        ],
+        "secondTableName": "Shop",
+        "secondSchemaName": "Seller",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "shipping_method_id"
+        ],
+        "firstTableName": "SubOrder",
+        "firstSchemaName": "Ordering",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "shipping_method_id"
+        ],
+        "secondTableName": "ShippingMethod",
+        "secondSchemaName": "Promotion",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "shop_voucher_id"
+        ],
+        "firstTableName": "SubOrder",
+        "firstSchemaName": "Ordering",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "voucher_id"
+        ],
+        "secondTableName": "Voucher",
+        "secondSchemaName": "Promotion",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "suborder_id",
+          "order_timestamp"
+        ],
+        "firstTableName": "OrderItem",
+        "firstSchemaName": "Ordering",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "suborder_id",
+          "order_timestamp"
+        ],
+        "secondTableName": "SubOrder",
+        "secondSchemaName": "Ordering",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "variant_id"
+        ],
+        "firstTableName": "OrderItem",
+        "firstSchemaName": "Ordering",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "variant_id"
+        ],
+        "secondTableName": "ProductVariant",
+        "secondSchemaName": "Catalog",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "flash_item_id"
+        ],
+        "firstTableName": "OrderItem",
+        "firstSchemaName": "Ordering",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "flash_item_id"
+        ],
+        "secondTableName": "FlashSaleItem",
+        "secondSchemaName": "Promotion",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "suborder_id",
+          "order_timestamp"
+        ],
+        "firstTableName": "OrderStatusLog",
+        "firstSchemaName": "Ordering",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "suborder_id",
+          "order_timestamp"
+        ],
+        "secondTableName": "SubOrder",
+        "secondSchemaName": "Ordering",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "full_order_id"
+        ],
+        "firstTableName": "Payment",
+        "firstSchemaName": "Ordering",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "full_order_id"
+        ],
+        "secondTableName": "FullOrder",
+        "secondSchemaName": "Ordering",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "user_payment_method_id"
+        ],
+        "firstTableName": "Payment",
+        "firstSchemaName": "Ordering",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "user_payment_method_id"
+        ],
+        "secondTableName": "UserPaymentMethod",
+        "secondSchemaName": "Identity",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "order_item_id",
+          "order_timestamp"
+        ],
+        "firstTableName": "ReturnRequest",
+        "firstSchemaName": "Ordering",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "order_item_id",
+          "order_timestamp"
+        ],
+        "secondTableName": "OrderItem",
+        "secondSchemaName": "Ordering",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "arbitrated_by_admin_id"
+        ],
+        "firstTableName": "ReturnRequest",
+        "firstSchemaName": "Ordering",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "admin_id"
+        ],
+        "secondTableName": "AdminAccount",
+        "secondSchemaName": "Identity",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "payment_id"
+        ],
+        "firstTableName": "Refund",
+        "firstSchemaName": "Ordering",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "payment_id"
+        ],
+        "secondTableName": "Payment",
+        "secondSchemaName": "Ordering",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "suborder_id",
+          "order_timestamp"
+        ],
+        "firstTableName": "Refund",
+        "firstSchemaName": "Ordering",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "suborder_id",
+          "order_timestamp"
+        ],
+        "secondTableName": "SubOrder",
+        "secondSchemaName": "Ordering",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "return_request_id"
+        ],
+        "firstTableName": "Refund",
+        "firstSchemaName": "Ordering",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "return_request_id"
+        ],
+        "secondTableName": "ReturnRequest",
+        "secondSchemaName": "Ordering",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "order_item_id",
+          "order_timestamp"
+        ],
+        "firstTableName": "Review",
+        "firstSchemaName": "Ordering",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "order_item_id",
+          "order_timestamp"
+        ],
+        "secondTableName": "OrderItem",
+        "secondSchemaName": "Ordering",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "shop_id"
+        ],
+        "firstTableName": "ShopAddress",
+        "firstSchemaName": "Seller",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "shop_id"
+        ],
+        "secondTableName": "Shop",
+        "secondSchemaName": "Seller",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "country_id"
+        ],
+        "firstTableName": "ShopAddress",
+        "firstSchemaName": "Seller",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "country_id"
+        ],
+        "secondTableName": "Country",
+        "secondSchemaName": "Identity",
+        "secondRelation": "1",
+        "checkPoints": []
+      }
+    ],
+    "elementPositions": [],
+    "groupCollapseStates": [],
+    "linkPaths": []
+  },
+  "views": {}
+}

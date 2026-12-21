@@ -1,0 +1,739 @@
+Project EcommerceMarketplace {
+  database_type: 'SQL Server'
+  Note: 'Multi-Vendor E-Commerce Marketplace (36 Tables, 5 MS SQL Server Schemas, 3NF/BCNF Normalized FKs)'
+}
+
+// ============================================================================
+// DOMAIN 1: USER IDENTITY & MINIMAL SEPARATED ADMIN (Identity.* - 6 Tables)
+// ============================================================================
+
+Table Identity.Country {
+  country_id int [pk, increment]
+  iso_code char(2) [unique, not null]
+  country_name nvarchar(100) [unique, not null]
+  phone_code varchar(10) [not null]
+  currency_code char(3) [not null]
+}
+
+Table Identity.AdminAccount {
+  admin_id bigint [pk, increment]
+  employee_code varchar(32) [unique, not null]
+  corporate_email varchar(255) [unique, not null]
+  password_hash varchar(255) [not null]
+  full_name nvarchar(150) [not null]
+  admin_role varchar(30) [not null, note: 'SuperAdmin | CatalogAdmin | OperationsAdmin | FinanceAdmin | SupportAdmin']
+  account_status varchar(20) [not null, default: 'Active', note: 'Active | Suspended']
+  created_timestamp datetime2 [not null, default: `SYSDATETIME()`]
+
+  Note: 'Separated internal back-office admin entity ensuring FK-safe governance isolation from public Users'
+}
+
+Table Identity.User {
+  user_id bigint [pk, increment]
+  user_name varchar(64) [unique, not null]
+  email_address varchar(255) [unique, not null]
+  phone_number varchar(20) [unique, not null]
+  password_hash varchar(255) [not null]
+  gender varchar(16) [null, note: 'Male | Female | Other']
+  dob date [null]
+  profile_img_key varchar(255) [null, note: 'Relative CDN object storage key']
+  account_status varchar(20) [not null, default: 'Active', note: 'Active | Locked | Banned']
+  created_timestamp datetime2 [not null, default: `SYSDATETIME()`]
+  updated_timestamp datetime2 [not null, default: `SYSDATETIME()`]
+}
+
+Table Identity.UserPersonalInfo {
+  user_id bigint [pk]
+  nationality nvarchar(60) [not null]
+  legal_full_name nvarchar(150) [not null]
+  national_id_number varchar(50) [not null]
+  id_type varchar(20) [not null, note: 'CCCD | Passport | NationalID']
+  id_front_img_key varchar(255) [not null]
+  id_back_img_key varchar(255) [not null]
+  permanent_address nvarchar(500) [not null]
+  kyc_status varchar(20) [not null, default: 'Pending', note: 'Pending | Verified | Rejected']
+  verified_by_admin_id bigint [null]
+  verified_timestamp datetime2 [null]
+
+  Indexes {
+    (nationality, id_type, national_id_number) [unique]
+  }
+
+  Note: '1:0..1 Seller KYC verification record required before opening an Active Shop'
+}
+
+Table Identity.UserAddress {
+  address_id bigint [pk, increment]
+  user_id bigint [not null]
+  country_id int [not null]
+  recipient_full_name nvarchar(150) [not null]
+  phone_number varchar(20) [not null]
+  region_province nvarchar(100) [not null]
+  district_ward nvarchar(150) [not null]
+  detail_address nvarchar(300) [not null]
+  postal_code varchar(20) [null]
+  label varchar(30) [not null, default: 'Home', note: 'Home | Office | Other']
+  map_location geography [null, note: 'MS SQL GEOGRAPHY point for distance and Instant shipping eligibility']
+  is_default bit [not null, default: 0]
+
+  Indexes {
+    user_id [name: 'IX_UserAddress_User']
+    user_id [name: 'UX_UserAddress_Default', note: 'Unique filtered index WHERE is_default = 1']
+  }
+}
+
+Table Identity.UserPaymentMethod {
+  user_payment_method_id bigint [pk, increment]
+  user_id bigint [not null]
+  method_type varchar(24) [not null, note: 'CreditCard | DebitCard | EWallet | BankAccount']
+  provider_name nvarchar(60) [not null, note: 'e.g. Visa, Mastercard, MoMo, ZaloPay, Vietcombank']
+  gateway_token varchar(255) [null, note: 'PCI-DSS vault / OAuth token; NULL for manual bank refund account']
+  account_display nvarchar(120) [not null, note: 'Masked card **** 4242, wallet 090***89, or masked bank account']
+  holder_name nvarchar(150) [null]
+  expiry_month tinyint [null, note: 'Optional; cards only']
+  expiry_year smallint [null, note: 'Optional; cards only']
+  is_default bit [not null, default: 0]
+  is_deleted bit [not null, default: 0]
+  created_timestamp datetime2 [not null, default: `SYSDATETIME()`]
+
+  Indexes {
+    (user_id, is_deleted) [name: 'IX_UserPaymentMethod_UserActive']
+    user_id [name: 'UX_UserPaymentMethod_Default', note: 'Unique filtered index WHERE is_default = 1 AND is_deleted = 0']
+  }
+}
+
+// ============================================================================
+// DOMAIN 2: SHOP OPERATIONS & SELLER PAYOUTS (Seller.* - 5 Tables)
+// ============================================================================
+
+Table Seller.Shop {
+  shop_id bigint [pk, increment]
+  shop_name nvarchar(150) [unique, not null]
+  shop_slug varchar(150) [unique, not null]
+  description nvarchar(1000) [null]
+  logo_img_key varchar(255) [null]
+  banner_img_key varchar(255) [null]
+  status varchar(20) [not null, default: 'Pending', note: 'Pending | Active | Vacation | Suspended']
+  moderation_note nvarchar(500) [null]
+  joined_date datetime2 [not null, default: `SYSDATETIME()`]
+
+  Note: 'Public storefront header; owner is defined declaratively in Seller.ShopMember WHERE staff_role = Owner'
+}
+
+Table Seller.ShopWallet {
+  shop_id bigint [pk]
+  available_balance decimal(18,2) [not null, default: 0, note: 'CHECK (available_balance >= 0)']
+  payout_bank_name nvarchar(100) [null]
+  payout_account_masked varchar(32) [null]
+  payout_holder_name nvarchar(150) [null]
+  row_version rowversion [not null, note: 'Optimistic concurrency token isolated from public Shop edits']
+  updated_timestamp datetime2 [not null, default: `SYSDATETIME()`]
+
+  Note: '1:1 vertical split isolating financial balance, payout bank config, and row_version locks to Owner/Finance RLS'
+}
+
+Table Seller.ShopAddress {
+  shop_address_id bigint [pk, increment]
+  shop_id bigint [not null]
+  country_id int [not null]
+  contact_full_name nvarchar(150) [not null]
+  phone_number varchar(20) [not null]
+  region_province nvarchar(100) [not null]
+  district_ward nvarchar(150) [not null]
+  detail_address nvarchar(300) [not null]
+  postal_code varchar(20) [null]
+  address_label nvarchar(60) [not null, default: 'Main Warehouse']
+  map_location geography [null, note: 'MS SQL GEOGRAPHY point for carrier pickup routing and Instant shipping']
+  is_default_pickup bit [not null, default: 0]
+  is_default_return bit [not null, default: 0]
+
+  Indexes {
+    shop_id [name: 'IX_ShopAddress_Shop']
+    shop_id [name: 'UX_ShopAddress_DefaultPickup', note: 'Unique filtered index WHERE is_default_pickup = 1 INCLUDE (region_province) for ship-from location filtering']
+    shop_id [name: 'UX_ShopAddress_DefaultReturn', note: 'Unique filtered index WHERE is_default_return = 1']
+  }
+
+  Note: 'Shop-owned pickup and return warehouses; isolated under Seller RLS via shop_id'
+}
+
+Table Seller.ShopMember {
+  shop_id bigint [not null]
+  user_id bigint [not null]
+  staff_role varchar(20) [not null, note: 'Owner | Manager | Packer | Finance | Support']
+  is_active bit [not null, default: 1]
+  joined_timestamp datetime2 [not null, default: `SYSDATETIME()`]
+
+  Indexes {
+    (shop_id, user_id) [pk]
+    (user_id, is_active) [name: 'IX_ShopMember_UserActive']
+    shop_id [name: 'UX_ShopMember_Owner', note: 'Unique filtered index WHERE staff_role = Owner AND is_active = 1']
+  }
+
+  Note: 'Resolves M:N User <Manage> Shop; powers MS SQL Row-Level Security (RLS) predicate'
+}
+
+Table Seller.ShopPayout {
+  payout_id bigint [pk, increment]
+  shop_id bigint [not null]
+  reviewed_by_admin_id bigint [null]
+  payout_amount decimal(18,2) [not null]
+  bank_snapshot nvarchar(300) [not null, note: 'Frozen bank details at request time']
+  external_transfer_ref varchar(100) [null]
+  payout_status varchar(20) [not null, default: 'Requested', note: 'Requested | Approved | Transferred | Rejected']
+  requested_timestamp datetime2 [not null, default: `SYSDATETIME()`]
+  processed_timestamp datetime2 [null]
+
+  Indexes {
+    (shop_id, payout_status, requested_timestamp) [name: 'IX_ShopPayout_ShopStatus']
+  }
+}
+
+// ============================================================================
+// DOMAIN 3: CATALOG, SPECIALIZATION, VARIATIONS & INVENTORY (Catalog.* - 11 Tables)
+// ============================================================================
+
+Table Catalog.Category {
+  category_id int [pk, increment]
+  parent_category_id int [null]
+  category_path hierarchyid [unique, not null, note: 'MS SQL HIERARCHYID for single-seek subtree queries']
+  category_name nvarchar(120) [not null]
+  illustration_img_key varchar(255) [null]
+  is_active bit [not null, default: 1]
+}
+
+Table Catalog.CategoryAttribute {
+  attribute_id int [pk, increment]
+  category_id int [not null]
+  attribute_code varchar(64) [not null]
+  attribute_name nvarchar(120) [not null]
+  data_type varchar(16) [not null, note: 'Text | Number | Bool | Enum']
+  unit nvarchar(20) [null, note: 'e.g. GB, Hz, cm']
+  allowed_values_json nvarchar(max) [null, note: 'CHECK (ISJSON = 1)']
+  is_required bit [not null, default: 0]
+  is_filterable bit [not null, default: 0]
+
+  Indexes {
+    (category_id, attribute_code) [unique]
+  }
+}
+
+Table Catalog.Product {
+  product_id bigint [pk, increment]
+  shop_id bigint [not null]
+  category_id int [not null]
+  product_title nvarchar(255) [not null]
+  brand nvarchar(100) [null]
+  thumbnail_img_key varchar(255) [null, note: 'Cached primary cover key for search cards']
+  min_display_price decimal(18,2) [not null, default: 0, note: 'Cached MIN(sale_price) of active SKUs for listing sort']
+  total_sold_count int [not null, default: 0, note: 'Cached completed units sold for Top-Sales sort; CHECK (total_sold_count >= 0)']
+  status varchar(20) [not null, default: 'Draft', note: 'Draft | Active | Hidden | Banned']
+  moderation_note nvarchar(500) [null]
+  created_timestamp datetime2 [not null, default: `SYSDATETIME()`]
+  updated_timestamp datetime2 [not null, default: `SYSDATETIME()`]
+
+  Indexes {
+    (shop_id, status)
+    (category_id, status, min_display_price) [name: 'IX_Product_ActiveBrowse', note: 'Filtered index WHERE status = Active']
+    (category_id, total_sold_count) [name: 'IX_Product_TopSales', note: 'Filtered index WHERE status = Active']
+  }
+
+  Note: 'Narrow hot SPU table optimized for 8KB page density in Buffer Pool RAM'
+}
+
+Table Catalog.ProductDetail {
+  product_id bigint [pk]
+  rich_description_json nvarchar(max) [null, note: 'Ordered content blocks: text, CDN image and SVG keys; out-of-row LOB; CHECK (ISJSON = 1)']
+  plain_description_text nvarchar(max) [null, note: 'Clean text indexed by MS SQL Full-Text Search']
+  full_specs_json nvarchar(max) [null, note: 'Complete JSON specialization payload; CHECK (ISJSON = 1)']
+
+  Note: '1:1 vertical partitioning split isolating heavy LOB content from hot Catalog.Product'
+}
+
+Table Catalog.ProductMedia {
+  media_id bigint [pk, increment]
+  product_id bigint [not null]
+  media_key varchar(255) [not null]
+  media_type varchar(16) [not null, note: 'Image | Video | SVG']
+  sort_order smallint [not null, default: 0]
+  is_primary bit [not null, default: 0]
+
+  Indexes {
+    (product_id, sort_order) [name: 'IX_ProductMedia_Gallery']
+    product_id [name: 'UX_ProductMedia_Primary', note: 'Unique filtered index WHERE is_primary = 1']
+  }
+}
+
+Table Catalog.ProductAttributeValue {
+  product_id bigint [not null]
+  attribute_id int [not null]
+  attribute_value nvarchar(255) [not null]
+
+  Indexes {
+    (product_id, attribute_id) [pk]
+    (attribute_id, attribute_value) [name: 'IX_ProductAttributeValue_Facet', note: 'Covering filter index INCLUDE (product_id)']
+  }
+
+  Note: 'Selective facet index table populated for is_filterable = 1 category specs'
+}
+
+Table Catalog.ProductOptionGroup {
+  option_group_id bigint [pk, increment]
+  product_id bigint [not null]
+  group_name nvarchar(80) [not null, note: 'Variation axis e.g. Color, Size, Package']
+  display_order tinyint [not null, default: 1]
+
+  Indexes {
+    (product_id, group_name) [unique]
+  }
+}
+
+Table Catalog.ProductOptionValue {
+  option_value_id bigint [pk, increment]
+  option_group_id bigint [not null]
+  value_label nvarchar(100) [not null, note: 'Choice label e.g. Black, 20, Extra Box']
+  swatch_img_key varchar(255) [null]
+  display_order smallint [not null, default: 1]
+
+  Indexes {
+    (option_group_id, value_label) [unique]
+  }
+}
+
+Table Catalog.ProductVariant {
+  variant_id bigint [pk, increment]
+  product_id bigint [not null]
+  sku_code varchar(64) [not null]
+  option_summary nvarchar(255) [null, note: 'Cached label e.g. Black - Size 20 - Extra Box']
+  combination_key varchar(255) [not null, note: 'Canonical sorted option_value_ids e.g. 101-201-301']
+  variant_img_key varchar(255) [null]
+  base_price decimal(18,2) [not null]
+  sale_price decimal(18,2) [not null]
+  stock_on_hand int [not null, default: 0, note: 'CHECK (stock_on_hand >= stock_reserved)']
+  stock_reserved int [not null, default: 0, note: 'CHECK (stock_reserved >= 0)']
+  weight_grams int [not null, default: 100]
+  dimensions_cm varchar(50) [null, note: 'LxWxH cm']
+  is_active bit [not null, default: 1]
+  row_version rowversion [not null]
+  valid_from datetime2 [not null, note: 'GENERATED ALWAYS AS ROW START (System-Versioned Temporal Table)']
+  valid_to datetime2 [not null, note: 'GENERATED ALWAYS AS ROW END (System-Versioned Temporal Table)']
+
+  Indexes {
+    (product_id, sku_code) [unique]
+    (product_id, combination_key) [unique]
+    (product_id, is_active)
+  }
+
+  Note: 'Purchasable SKU enabled as MS SQL System-Versioned Temporal Table'
+}
+
+Table Catalog.ProductVariantOption {
+  variant_id bigint [not null]
+  option_value_id bigint [not null]
+
+  Indexes {
+    (variant_id, option_value_id) [pk]
+    option_value_id [name: 'IX_ProductVariantOption_Value']
+  }
+
+  Note: 'Pure 2-column BCNF bridge; max 1 value per variation axis is enforced in the SKU save stored procedure'
+}
+
+Table Catalog.InventoryTransaction {
+  transaction_id bigint [increment, not null]
+  created_timestamp datetime2 [not null, default: `SYSDATETIME()`, note: 'Monthly range partition key']
+  variant_id bigint [not null]
+  reference_suborder_id bigint [null, note: 'Optional audit reference to Ordering.SubOrder']
+  quantity_delta int [not null]
+  transaction_type varchar(24) [not null, note: 'Restock | CheckoutReserve | OrderCommit | CancelRelease | ReturnRestock | ManualAdjust']
+  actor_type varchar(20) [not null, default: 'System', note: 'System | Shop | Admin']
+
+  Indexes {
+    (transaction_id, created_timestamp) [pk]
+    (variant_id, created_timestamp)
+  }
+
+  Note: 'No FK to Ordering.SubOrder to avoid Catalog <-> Ordering cyclic schema dependency'
+}
+
+// ============================================================================
+// DOMAIN 4: PROMOTIONS (Promotion.* - 4 Tables)
+// ============================================================================
+
+Table Promotion.Voucher {
+  voucher_id bigint [pk, increment]
+  issue_shop_id bigint [null, note: 'NULL = Platform Voucher; NOT NULL = Shop Voucher']
+  created_by_admin_id bigint [null, note: 'XOR CHECK: (issue_shop_id IS NULL AND created_by_admin_id IS NOT NULL) OR (issue_shop_id IS NOT NULL AND created_by_admin_id IS NULL)']
+  voucher_code varchar(32) [unique, not null]
+  discount_mode varchar(20) [not null, note: 'FixedAmount | Percentage | FreeShipping']
+  discount_value decimal(18,2) [not null]
+  max_discount_cap decimal(18,2) [null]
+  min_spend decimal(18,2) [not null, default: 0]
+  usage_quota int [not null]
+  used_count int [not null, default: 0, note: 'CHECK (used_count <= usage_quota)']
+  limit_per_user int [not null, default: 1]
+  valid_start_timestamp datetime2 [not null]
+  valid_end_timestamp datetime2 [not null, note: 'CHECK (valid_end_timestamp > valid_start_timestamp)']
+  is_active bit [not null, default: 1]
+}
+
+Table Promotion.UserVoucher {
+  user_voucher_id bigint [pk, increment]
+  user_id bigint [not null]
+  voucher_id bigint [not null]
+  claimed_timestamp datetime2 [not null, default: `SYSDATETIME()`]
+  usage_status varchar(20) [not null, default: 'Available', note: 'Available | Used | Expired']
+  used_timestamp datetime2 [null]
+
+  Indexes {
+    (user_id, voucher_id, usage_status)
+  }
+
+  Note: 'Allows multiple claims when Voucher.limit_per_user > 1; per-user cap enforced in usp_ClaimVoucher'
+}
+
+Table Promotion.FlashSaleCampaign {
+  campaign_id int [pk, increment]
+  campaign_name nvarchar(150) [not null]
+  start_time datetime2 [not null]
+  end_time datetime2 [not null, note: 'CHECK (end_time > start_time)']
+  status varchar(20) [not null, default: 'Scheduled', note: 'Scheduled | Active | Ended | Cancelled']
+}
+
+Table Promotion.FlashSaleItem {
+  flash_item_id bigint [pk, increment]
+  campaign_id int [not null]
+  variant_id bigint [not null]
+  flash_price decimal(18,2) [not null]
+  allocated_stock int [not null]
+  sold_count int [not null, default: 0, note: 'CHECK (sold_count <= allocated_stock)']
+  limit_per_user int [not null, default: 1]
+  approval_status varchar(20) [not null, default: 'Pending', note: 'Pending | Approved | Rejected']
+
+  Indexes {
+    (campaign_id, variant_id) [unique]
+    (variant_id, approval_status) [name: 'IX_FlashSaleItem_VariantStatus']
+  }
+}
+
+// ============================================================================
+// DOMAIN 5: CART, SPLIT-ORDER, LOGISTICS, PAYMENT & AFTER-SALES (Ordering.* - 10 Tables)
+// ============================================================================
+
+Table Ordering.ShippingMethod {
+  shipping_method_id int [pk, increment]
+  carrier_name nvarchar(80) [not null, note: 'SPX | GHN | GHTK']
+  service_tier varchar(30) [not null, note: 'Instant | Express | Standard | Bulky']
+  base_fee decimal(18,2) [not null]
+  fee_per_kg decimal(18,2) [not null]
+  max_weight_grams int [not null]
+  supports_cod bit [not null, default: 1]
+  is_active bit [not null, default: 1]
+
+  Note: 'Admin-managed carrier rate cards; protected via object-level SQL Database Role grants to OperationsAdmin'
+}
+
+Table Ordering.CartItem {
+  buyer_id bigint [not null]
+  variant_id bigint [not null]
+  quantity int [not null, note: 'CHECK (quantity > 0)']
+  is_selected bit [not null, default: 1]
+  added_timestamp datetime2 [not null, default: `SYSDATETIME()`]
+  updated_timestamp datetime2 [not null, default: `SYSDATETIME()`]
+
+  Indexes {
+    (buyer_id, variant_id) [pk]
+  }
+}
+
+Table Ordering.FullOrder {
+  full_order_id bigint [pk, increment]
+  buyer_id bigint [not null]
+  platform_voucher_id bigint [null]
+  total_merchandise_amount decimal(18,2) [not null]
+  total_shipping_fee decimal(18,2) [not null]
+  total_shop_discount decimal(18,2) [not null, default: 0]
+  total_platform_discount decimal(18,2) [not null, default: 0]
+  final_payable_amount decimal(18,2) [not null]
+  payment_method_type varchar(24) [not null, note: 'COD | CreditCard | DebitCard | EWallet | BankTransferQR']
+  payment_status varchar(24) [not null, default: 'Unpaid', note: 'Unpaid | CODPending | Paid | PartiallyRefunded | Refunded | Cancelled | Expired']
+  checkout_timestamp datetime2 [not null, default: `SYSDATETIME()`]
+
+  Indexes {
+    (buyer_id, checkout_timestamp)
+  }
+}
+
+Table Ordering.SubOrder {
+  suborder_id bigint [increment, not null]
+  order_timestamp datetime2 [not null, default: `SYSDATETIME()`, note: 'Monthly range partition key']
+  full_order_id bigint [not null]
+  shop_id bigint [not null]
+  shipping_method_id int [not null]
+  shop_voucher_id bigint [null]
+  merchandise_subtotal decimal(18,2) [not null]
+  total_weight_grams int [not null]
+  shipping_fee decimal(18,2) [not null]
+  shop_discount_amount decimal(18,2) [not null, default: 0]
+  allocated_platform_discount decimal(18,2) [not null, default: 0]
+  buyer_paid_subtotal decimal(18,2) [not null]
+  commission_rate_snapshot decimal(5,4) [not null, default: 0.0500, note: 'Frozen platform commission rate at checkout']
+  net_seller_payout decimal(18,2) [not null]
+  settlement_status varchar(24) [not null, default: 'Pending', note: 'Pending | SettledToShopBalance | ForfeitedByRefund']
+  order_status varchar(24) [not null, default: 'PendingPayment', note: 'PendingPayment | Confirmed | Packed | Shipped | Delivered | Completed | Cancelled | ReturnInProgress | Refunded']
+  tracking_number varchar(80) [null]
+  pickup_address_snapshot_json nvarchar(max) [not null]
+  shipping_address_snapshot_json nvarchar(max) [not null]
+  completed_timestamp datetime2 [null]
+
+  Indexes {
+    (suborder_id, order_timestamp) [pk]
+    (shop_id, order_status, order_timestamp)
+    full_order_id
+  }
+
+  Note: 'Per-shop fulfillment split; monthly range partitioned on order_timestamp'
+}
+
+Table Ordering.OrderItem {
+  order_item_id bigint [increment, not null]
+  order_timestamp datetime2 [not null, note: 'Partition key aligned with SubOrder']
+  suborder_id bigint [not null]
+  variant_id bigint [not null]
+  flash_item_id bigint [null]
+  quantity int [not null, note: 'CHECK (quantity > 0)']
+  snapshot_product_title nvarchar(255) [not null]
+  snapshot_option_summary nvarchar(255) [null]
+  snapshot_sku_code varchar(64) [not null]
+  snapshot_variant_img_key varchar(255) [null]
+  unit_price_at_purchase decimal(18,2) [not null]
+  line_total decimal(18,2) [not null, note: 'Computed column: CAST(unit_price_at_purchase * quantity AS decimal(18,2)) PERSISTED']
+
+  Indexes {
+    (order_item_id, order_timestamp) [pk]
+    (suborder_id, order_timestamp)
+  }
+}
+
+Table Ordering.OrderStatusLog {
+  log_id bigint [pk, increment]
+  suborder_id bigint [not null]
+  order_timestamp datetime2 [not null]
+  from_status varchar(24) [null]
+  to_status varchar(24) [not null]
+  actor_type varchar(20) [not null, note: 'Buyer | Shop | Admin | System']
+  actor_id bigint [null, note: 'Polymorphic audit ID scoped by actor_type (intentionally no FK; NULL for System)']
+  reason_note nvarchar(500) [null]
+  changed_timestamp datetime2 [not null, default: `SYSDATETIME()`]
+
+  Indexes {
+    (suborder_id, order_timestamp, changed_timestamp)
+  }
+}
+
+Table Ordering.Payment {
+  payment_id bigint [pk, increment]
+  full_order_id bigint [not null]
+  user_payment_method_id bigint [null, note: 'NULL for COD, dynamic BankTransferQR, or un-saved one-time card checkout']
+  payment_method_type varchar(24) [not null, note: 'COD | CreditCard | DebitCard | EWallet | BankTransferQR']
+  provider_name nvarchar(60) [null, note: 'Gateway or COD courier e.g. VNPay, MoMo, Visa, SPX_COD, GHN_COD']
+  payment_method_snapshot nvarchar(120) [null, note: 'Frozen display e.g. Visa **** 4242, MoMo 090***89, Cash on Delivery']
+  payment_amount decimal(18,2) [not null]
+  currency_code char(3) [not null, default: 'VND']
+  external_transaction_ref varchar(120) [null, note: 'Gateway txn ID or courier COD remittance ref']
+  payment_status varchar(20) [not null, default: 'Pending', note: 'Pending | Succeeded | Failed | Cancelled']
+  created_timestamp datetime2 [not null, default: `SYSDATETIME()`]
+  processed_timestamp datetime2 [null, note: 'Online capture time or COD cash-collection confirmation time']
+
+  Indexes {
+    full_order_id [name: 'IX_Payment_FullOrder']
+    full_order_id [name: 'UX_Payment_OneSucceeded', note: 'Unique filtered index WHERE payment_status = Succeeded to prevent double-charging']
+  }
+}
+
+Table Ordering.ReturnRequest {
+  return_request_id bigint [pk, increment]
+  order_item_id bigint [not null]
+  order_timestamp datetime2 [not null]
+  return_quantity int [not null, note: 'CHECK (return_quantity > 0 and <= OrderItem.quantity)']
+  request_type varchar(20) [not null, note: 'ReturnAndRefund | RefundOnly']
+  reason_category varchar(40) [not null]
+  description nvarchar(1000) [not null]
+  evidence_media_keys_json nvarchar(max) [null]
+  requested_refund_amount decimal(18,2) [not null]
+  approved_refund_amount decimal(18,2) [null]
+  return_carrier nvarchar(80) [null]
+  return_tracking_number varchar(80) [null]
+  resolution_status varchar(24) [not null, default: 'PendingShop', note: 'PendingShop | AwaitingReturnShipment | Inspecting | EscalatedToAdmin | Approved | Rejected']
+  arbitrated_by_admin_id bigint [null, note: 'Populated when Admin makes final binding dispute decision']
+  resolution_note nvarchar(500) [null]
+  created_timestamp datetime2 [not null, default: `SYSDATETIME()`]
+  resolved_timestamp datetime2 [null]
+
+  Indexes {
+    (order_item_id, order_timestamp) [name: 'IX_ReturnRequest_OrderItem']
+  }
+
+  Note: 'SubOrder and buyer_id derive transitively via OrderItem -> SubOrder -> FullOrder'
+}
+
+Table Ordering.Refund {
+  refund_id bigint [pk, increment]
+  payment_id bigint [not null]
+  suborder_id bigint [not null]
+  order_timestamp datetime2 [not null]
+  return_request_id bigint [null, note: 'NULL for pre-shipment paid cancellations']
+  refund_method_type varchar(24) [not null, default: 'OriginalMethod', note: 'OriginalMethod | BankTransfer | EWallet']
+  refund_destination_note nvarchar(200) [null, note: 'Original gateway ref or buyer bank/e-wallet details for COD refunds']
+  trigger_type varchar(24) [not null, note: 'PreShipCancel | ApprovedReturn | DeliveryFailed']
+  refund_amount decimal(18,2) [not null]
+  external_refund_ref varchar(120) [null]
+  refund_status varchar(20) [not null, default: 'Pending', note: 'Pending | Processing | Succeeded | Failed']
+  created_timestamp datetime2 [not null, default: `SYSDATETIME()`]
+  processed_timestamp datetime2 [null]
+
+  Indexes {
+    (suborder_id, order_timestamp) [name: 'IX_Refund_SubOrder']
+    payment_id [name: 'IX_Refund_Payment']
+    return_request_id [name: 'UX_Refund_ReturnRequest', note: 'Unique filtered index WHERE return_request_id IS NOT NULL']
+  }
+}
+
+Table Ordering.Review {
+  review_id bigint [pk, increment]
+  order_item_id bigint [not null]
+  order_timestamp datetime2 [not null]
+  rating tinyint [not null, note: 'CHECK (rating BETWEEN 1 AND 5)']
+  comment nvarchar(1000) [null]
+  media_keys_json nvarchar(max) [null]
+  seller_reply nvarchar(1000) [null]
+  replied_timestamp datetime2 [null]
+  is_hidden_by_admin bit [not null, default: 0]
+  created_timestamp datetime2 [not null, default: `SYSDATETIME()`]
+
+  Indexes {
+    (order_item_id, order_timestamp) [unique]
+  }
+
+  Note: '3NF/BCNF: Product (via OrderItem -> ProductVariant) and Shop (via OrderItem -> SubOrder) aggregate via SCHEMABINDING Indexed Views using COUNT_BIG(*) and SUM(CAST(rating AS bigint)) WHERE is_hidden_by_admin = 0'
+}
+
+// ============================================================================
+// RELATIONSHIPS (FOREIGN KEYS) - 3NF / BCNF NORMALIZED (52 REFS)
+// ============================================================================
+
+// Domain 1: Identity & Admin
+Ref: Identity.UserPersonalInfo.user_id - Identity.User.user_id
+Ref: Identity.UserPersonalInfo.verified_by_admin_id > Identity.AdminAccount.admin_id
+Ref: Identity.UserAddress.user_id > Identity.User.user_id
+Ref: Identity.UserAddress.country_id > Identity.Country.country_id
+Ref: Identity.UserPaymentMethod.user_id > Identity.User.user_id
+
+// Domain 2: Seller & Payouts
+Ref: Seller.ShopWallet.shop_id - Seller.Shop.shop_id
+Ref: Seller.ShopAddress.shop_id > Seller.Shop.shop_id
+Ref: Seller.ShopAddress.country_id > Identity.Country.country_id
+Ref: Seller.ShopMember.shop_id > Seller.Shop.shop_id
+Ref: Seller.ShopMember.user_id > Identity.User.user_id
+Ref: Seller.ShopPayout.shop_id > Seller.ShopWallet.shop_id
+Ref: Seller.ShopPayout.reviewed_by_admin_id > Identity.AdminAccount.admin_id
+
+// Domain 3: Catalog, Variations & Inventory
+Ref: Catalog.Category.parent_category_id > Catalog.Category.category_id
+Ref: Catalog.CategoryAttribute.category_id > Catalog.Category.category_id
+Ref: Catalog.Product.shop_id > Seller.Shop.shop_id
+Ref: Catalog.Product.category_id > Catalog.Category.category_id
+Ref: Catalog.ProductDetail.product_id - Catalog.Product.product_id
+Ref: Catalog.ProductMedia.product_id > Catalog.Product.product_id
+Ref: Catalog.ProductAttributeValue.product_id > Catalog.Product.product_id
+Ref: Catalog.ProductAttributeValue.attribute_id > Catalog.CategoryAttribute.attribute_id
+Ref: Catalog.ProductOptionGroup.product_id > Catalog.Product.product_id
+Ref: Catalog.ProductOptionValue.option_group_id > Catalog.ProductOptionGroup.option_group_id
+Ref: Catalog.ProductVariant.product_id > Catalog.Product.product_id
+Ref: Catalog.ProductVariantOption.variant_id > Catalog.ProductVariant.variant_id
+Ref: Catalog.ProductVariantOption.option_value_id > Catalog.ProductOptionValue.option_value_id
+Ref: Catalog.InventoryTransaction.variant_id > Catalog.ProductVariant.variant_id
+
+// Domain 4: Promotions
+Ref: Promotion.Voucher.issue_shop_id > Seller.Shop.shop_id
+Ref: Promotion.Voucher.created_by_admin_id > Identity.AdminAccount.admin_id
+Ref: Promotion.UserVoucher.user_id > Identity.User.user_id
+Ref: Promotion.UserVoucher.voucher_id > Promotion.Voucher.voucher_id
+Ref: Promotion.FlashSaleItem.campaign_id > Promotion.FlashSaleCampaign.campaign_id
+Ref: Promotion.FlashSaleItem.variant_id > Catalog.ProductVariant.variant_id
+
+// Domain 5: Cart, Split-Order, Logistics, Payment & After-Sales
+Ref: Ordering.CartItem.buyer_id > Identity.User.user_id
+Ref: Ordering.CartItem.variant_id > Catalog.ProductVariant.variant_id
+Ref: Ordering.FullOrder.buyer_id > Identity.User.user_id
+Ref: Ordering.FullOrder.platform_voucher_id > Promotion.Voucher.voucher_id
+Ref: Ordering.SubOrder.full_order_id > Ordering.FullOrder.full_order_id
+Ref: Ordering.SubOrder.shop_id > Seller.Shop.shop_id
+Ref: Ordering.SubOrder.shipping_method_id > Ordering.ShippingMethod.shipping_method_id
+Ref: Ordering.SubOrder.shop_voucher_id > Promotion.Voucher.voucher_id
+Ref: Ordering.OrderItem.(suborder_id, order_timestamp) > Ordering.SubOrder.(suborder_id, order_timestamp)
+Ref: Ordering.OrderItem.variant_id > Catalog.ProductVariant.variant_id
+Ref: Ordering.OrderItem.flash_item_id > Promotion.FlashSaleItem.flash_item_id
+Ref: Ordering.OrderStatusLog.(suborder_id, order_timestamp) > Ordering.SubOrder.(suborder_id, order_timestamp)
+Ref: Ordering.Payment.full_order_id > Ordering.FullOrder.full_order_id
+Ref: Ordering.Payment.user_payment_method_id > Identity.UserPaymentMethod.user_payment_method_id
+Ref: Ordering.ReturnRequest.(order_item_id, order_timestamp) > Ordering.OrderItem.(order_item_id, order_timestamp)
+Ref: Ordering.ReturnRequest.arbitrated_by_admin_id > Identity.AdminAccount.admin_id
+Ref: Ordering.Refund.payment_id > Ordering.Payment.payment_id
+Ref: Ordering.Refund.(suborder_id, order_timestamp) > Ordering.SubOrder.(suborder_id, order_timestamp)
+Ref: Ordering.Refund.return_request_id - Ordering.ReturnRequest.return_request_id
+Ref: Ordering.Review.(order_item_id, order_timestamp) - Ordering.OrderItem.(order_item_id, order_timestamp)
+
+// ============================================================================
+// VISUAL TABLE GROUPS FOR DBDIAGRAM.IO
+// ============================================================================
+
+TableGroup Domain1_Identity_Admin [color: #2563EB] {
+  Identity.Country
+  Identity.AdminAccount
+  Identity.User
+  Identity.UserPersonalInfo
+  Identity.UserAddress
+  Identity.UserPaymentMethod
+}
+
+TableGroup Domain2_Seller_Payouts [color: #0D9488] {
+  Seller.Shop
+  Seller.ShopWallet
+  Seller.ShopAddress
+  Seller.ShopMember
+  Seller.ShopPayout
+}
+
+TableGroup Domain3_Catalog_Inventory [color: #7C3AED] {
+  Catalog.Category
+  Catalog.CategoryAttribute
+  Catalog.Product
+  Catalog.ProductDetail
+  Catalog.ProductMedia
+  Catalog.ProductAttributeValue
+  Catalog.ProductOptionGroup
+  Catalog.ProductOptionValue
+  Catalog.ProductVariant
+  Catalog.ProductVariantOption
+  Catalog.InventoryTransaction
+}
+
+TableGroup Domain4_Promotions [color: #D97706] {
+  Promotion.Voucher
+  Promotion.UserVoucher
+  Promotion.FlashSaleCampaign
+  Promotion.FlashSaleItem
+}
+
+TableGroup Domain5_Ordering_Logistics_AfterSales [color: #DC2626] {
+  Ordering.ShippingMethod
+  Ordering.CartItem
+  Ordering.FullOrder
+  Ordering.SubOrder
+  Ordering.OrderItem
+  Ordering.OrderStatusLog
+  Ordering.Payment
+  Ordering.ReturnRequest
+  Ordering.Refund
+  Ordering.Review
+}
