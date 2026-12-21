@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ShopHub Marketplace — Interactive Mock Web App</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="theme-buyer">
+
+  <!-- ====================================================================
+       GLOBAL PORTAL SWITCHER (Shared Client-Side State Across All 3 Actors)
+       ==================================================================== -->
+  <div class="portal-bar">
+    <div class="portal-brand">
+      <span class="dot"></span>
+      <span>ShopHub Marketplace <span style="opacity:.65;font-weight:500;">(FE Mock Preview)</span></span>
+    </div>
+
+    <div class="portal-pills" role="tablist">
+      <button class="portal-pill active" data-portal="buyer" onclick="switchPortal('buyer')">🛍 Buyer Storefront</button>
+      <button class="portal-pill" data-portal="seller" onclick="switchPortal('seller')">🏪 Seller Center</button>
+      <button class="portal-pill" data-portal="admin" onclick="switchPortal('admin')">🛡️ Admin Console</button>
+    </div>
+
+    <div class="portal-tools">
+      <label class="toggle-label" title="Show underlying SQL table/entity names next to UI modules for documentation and slides">
+        <input type="checkbox" id="schemaToggle" onchange="toggleSchemaBadges(this.checked)" />
+        Schema Badges
+      </label>
+      <button class="btn-reset-top" onclick="resetDemoState()">↺ Reset Demo Data</button>
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       VIEW 1: BUYER STOREFRONT (Coral Theme)
+       ==================================================================== -->
+  <section id="portal-buyer" class="portal-view active">
+    <header class="buyer-header">
+      <div class="buyer-header-inner">
+        <button class="shop-logo" onclick="clearBuyerFilters()">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <rect width="28" height="28" rx="7" fill="white" fill-opacity="0.2"/>
+            <path d="M9 10.5V9a5 5 0 0 1 10 0v1.5" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
+            <rect x="6" y="10.5" width="16" height="12" rx="2.5" stroke="white" stroke-width="2.2"/>
+            <circle cx="14" cy="16.5" r="1.8" fill="white"/>
+          </svg>
+          <span>ShopHub</span>
+        </button>
+
+        <div class="search-bar">
+          <input id="buyerSearchInput" placeholder="Search phones, laptops, hoodies, sneakers, coffee kettles..."
+                 onkeydown="if(event.key==='Enter') applyBuyerFilters()" />
+          <button onclick="applyBuyerFilters()">Search</button>
+        </div>
+
+        <div class="buyer-actions">
+          <button class="hdr-btn" onclick="openVoucherModal()">🎟 Vouchers <span class="count-pill" id="buyerVoucherCount">0</span></button>
+          <button class="hdr-btn" onclick="openOrdersModal()">📦 Orders <span class="count-pill" id="buyerOrderCount">0</span></button>
+          <button class="hdr-btn" onclick="openAccountModal()">👤 Minh</button>
+          <button class="hdr-btn" onclick="openCartModal()">🛒 Cart <span class="count-pill" id="buyerCartCount">0</span></button>
+        </div>
+      </div>
+
+      <div class="cat-quickbar" id="buyerQuickCats"></div>
+    </header>
+
+    <div class="container">
+      <!-- Flash Sale Strip -->
+      <div class="flash-strip" id="flashSaleSection">
+        <div class="flash-head">
+          <div class="flash-title">
+            <span>⚡ 12.12 MEGA FLASH SALE</span>
+            <code class="schema-tag">Promotion.FlashSaleCampaign / FlashSaleItem</code>
+          </div>
+          <div class="timer-box">
+            Ends in
+            <span class="digit" id="cdH">04</span>:
+            <span class="digit" id="cdM">28</span>:
+            <span class="digit" id="cdS">19</span>
+          </div>
+        </div>
+        <div class="flash-grid" id="flashSaleGrid"></div>
+      </div>
+
+      <!-- Sidebar Filters + Product Catalog Grid -->
+      <div class="store-layout">
+        <aside class="sidebar">
+          <h3>Filters <code class="schema-tag">Catalog.Category</code></h3>
+
+          <div class="filter-group">
+            <label class="fg-lbl">Categories (HIERARCHYID)</label>
+            <div class="cat-list" id="buyerCatTree"></div>
+          </div>
+
+          <div class="filter-group">
+            <label class="fg-lbl">Ship From <code class="schema-tag">ShopAddress</code></label>
+            <select id="buyerProvFilter" class="input" onchange="applyBuyerFilters()">
+              <option value="">All Provinces</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label class="fg-lbl">Price Range (VND)</label>
+            <div class="flex-gap">
+              <input id="buyerMinPrice" class="input" type="number" placeholder="Min" style="width:90px;" />
+              <input id="buyerMaxPrice" class="input" type="number" placeholder="Max" style="width:90px;" />
+            </div>
+            <button class="btn sm mt-8" style="width:100%;justify-content:center;" onclick="applyBuyerFilters()">Apply Price</button>
+          </div>
+
+          <button class="btn sec sm" style="width:100%;justify-content:center;" onclick="clearBuyerFilters()">Clear All Filters</button>
+        </aside>
+
+        <div>
+          <div class="sort-bar">
+            <div class="sort-pills" id="buyerSortPills">
+              <span>Sort by:</span>
+              <button data-sort="TopSales" class="active" onclick="setBuyerSort('TopSales')">Top Sales</button>
+              <button data-sort="PriceAsc" onclick="setBuyerSort('PriceAsc')">Price: Low → High</button>
+              <button data-sort="PriceDesc" onclick="setBuyerSort('PriceDesc')">Price: High → Low</button>
+              <button data-sort="Rating" onclick="setBuyerSort('Rating')">Top Rated</button>
+            </div>
+            <div class="muted"><span id="buyerResultCount">0</span> products <code class="schema-tag">Catalog.Product</code></div>
+          </div>
+          <div class="product-grid" id="buyerProductGrid"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================================================================
+       VIEW 2: SELLER CENTER (Teal Theme)
+       ==================================================================== -->
+  <section id="portal-seller" class="portal-view">
+    <div class="workspace-banner">
+      <div class="workspace-banner-inner">
+        <div>
+          <h1>🏪 Seller Center <code class="schema-tag">Seller.Shop / ShopMember</code></h1>
+          <p id="sellerSubtitle">Manage fulfillment, catalog SKUs, vouchers, flash nominations, and wallet payouts.</p>
+        </div>
+        <div class="persona-box">
+          <label for="sellerPersonaSelect">Staff Persona (RLS):</label>
+          <select id="sellerPersonaSelect" onchange="changeSellerPersona(this.value)">
+            <option value="tech_owner">TechZone Official — Owner</option>
+            <option value="tech_packer">TechZone Official — Packer (No Wallet)</option>
+            <option value="urban_owner">UrbanWear Studio — Owner (Shop 2)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="kpi-grid" id="sellerKpis"></div>
+
+      <div class="subnav" id="sellerSubnav">
+        <button class="active" data-stab="orders" onclick="switchSellerTab('orders')">📦 Orders &amp; Fulfillment</button>
+        <button data-stab="products" onclick="switchSellerTab('products')">🏷 Products &amp; Flash Nominations</button>
+        <button data-stab="vouchers" onclick="switchSellerTab('vouchers')">🎟 Shop Vouchers</button>
+        <button data-stab="wallet" onclick="switchSellerTab('wallet')">💰 Wallet &amp; Payouts</button>
+      </div>
+
+      <div id="sellerContent"></div>
+    </div>
+  </section>
+
+  <!-- ====================================================================
+       VIEW 3: PLATFORM ADMIN CONSOLE (Indigo Theme)
+       ==================================================================== -->
+  <section id="portal-admin" class="portal-view">
+    <div class="workspace-banner">
+      <div class="workspace-banner-inner">
+        <div>
+          <h1>🛡️ Platform Admin Console <code class="schema-tag">Identity.AdminAccount</code></h1>
+          <p>Disjoint back-office governance: KYC verification, flash-sale approvals, payouts, disputes &amp; rate cards.</p>
+        </div>
+        <div class="persona-box">
+          <label for="adminRoleSelect">Admin Role:</label>
+          <select id="adminRoleSelect" onchange="changeAdminRole(this.value)">
+            <option value="SuperAdmin">SuperAdmin (All Approvals)</option>
+            <option value="OperationsAdmin">OperationsAdmin (KYC &amp; Campaigns)</option>
+            <option value="FinanceAdmin">FinanceAdmin (Payouts &amp; Vouchers)</option>
+            <option value="SupportAdmin">SupportAdmin (Disputes &amp; Reviews)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="kpi-grid" id="adminKpis"></div>
+
+      <div class="subnav" id="adminSubnav">
+        <button class="active" data-atab="kyc" onclick="switchAdminTab('kyc')">🪪 KYC &amp; Shop Approvals <span class="mini-badge" id="badgeKyc">0</span></button>
+        <button data-atab="promos" onclick="switchAdminTab('promos')">⚡ Flash Sales &amp; Vouchers <span class="mini-badge" id="badgeFlash">0</span></button>
+        <button data-atab="payouts" onclick="switchAdminTab('payouts')">🏦 Payout Approvals <span class="mini-badge" id="badgePayout">0</span></button>
+        <button data-atab="disputes" onclick="switchAdminTab('disputes')">⚖ Disputes &amp; Config <span class="mini-badge" id="badgeDispute">0</span></button>
+      </div>
+
+      <div id="adminContent"></div>
+    </div>
+  </section>
+
+  <!-- Reusable Modal -->
+  <div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal" id="modalBox">
+      <div class="modal-header">
+        <h2 id="modalTitle">Modal</h2>
+        <button class="modal-close" onclick="closeModal()" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer" id="modalFooter"></div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

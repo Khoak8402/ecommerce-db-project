@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>EcommerceMarketplace — Mock DB Demo</title>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --border:#334155; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--text); }
+    header { padding:14px 20px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; background:#0b1120; }
+    header h1 { margin:0; font-size:17px; }
+    header span { color:var(--muted); font-size:12px; }
+    nav { display:flex; gap:6px; padding:10px 20px; border-bottom:1px solid var(--border); flex-wrap:wrap; }
+    nav button { background:transparent; border:1px solid var(--border); color:var(--text); padding:7px 14px; border-radius:6px; cursor:pointer; font-size:13px; }
+    nav button.active { background:var(--accent); color:#0b1120; border-color:var(--accent); font-weight:600; }
+    main { padding:18px 20px; max-width:1200px; margin:0 auto; }
+    .tab { display:none; }
+    .tab.active { display:block; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:14px; margin-bottom:14px; }
+    .card h2 { margin:0 0 10px; font-size:15px; }
+    .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+    input, select { background:#0f172a; color:var(--text); border:1px solid var(--border); border-radius:5px; padding:6px 10px; font-size:13px; }
+    button.btn { background:var(--accent); color:#0b1120; border:none; border-radius:5px; padding:7px 12px; cursor:pointer; font-weight:600; font-size:13px; }
+    button.btn.sec { background:#334155; color:var(--text); }
+    button.btn.danger { background:var(--err); color:#fff; }
+    button.btn:disabled { opacity:.5; cursor:wait; }
+    table { width:100%; border-collapse:collapse; font-size:12.5px; }
+    th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--border); }
+    th { color:var(--muted); font-weight:600; }
+    .badge { display:inline-block; padding:2px 8px; border-radius:99px; font-size:11.5px; font-weight:600; }
+    .badge.ok { background:rgba(34,197,94,.2); color:var(--ok); }
+    .badge.err { background:rgba(239,68,68,.2); color:var(--err); }
+    .badge.warn { background:rgba(245,158,11,.2); color:var(--warn); }
+    .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin:10px 0; }
+    .kpi { background:#0f172a; border:1px solid var(--border); border-radius:6px; padding:10px; }
+    .kpi .lbl { color:var(--muted); font-size:11px; }
+    .kpi .val { font-size:20px; font-weight:700; margin-top:2px; }
+    .msg { padding:8px 10px; border-radius:6px; font-size:12.5px; margin:8px 0; background:#0f172a; border:1px solid var(--border); }
+    .msg.err { border-color:var(--err); color:#fecaca; }
+    .msg.ok { border-color:var(--ok); color:#bbf7d0; }
+    details.trace { margin:14px 20px 24px; max-width:1160px; margin-left:auto; margin-right:auto; background:#0b1120; border:1px solid var(--border); border-radius:8px; padding:10px 14px; }
+    details.trace summary { cursor:pointer; font-size:13px; font-weight:600; color:var(--accent); }
+    #traceList { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size:11.5px; color:var(--muted); max-height:180px; overflow:auto; margin-top:8px; }
+    #traceList div { padding:3px 0; border-bottom:1px dashed #1e293b; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>EcommerceMarketplace — Mock DB Demo</h1>
+    <span>MS SQL Server 2025 &bull; FastAPI + pyodbc &bull; Zero ORM &bull; No Redis / Elasticsearch</span>
+  </header>
+
+  <nav>
+    <button class="active" onclick="showTab('catalog', this)">1. Catalog &amp; Search</button>
+    <button onclick="showTab('checkout', this)">2. Multi-Shop Checkout</button>
+    <button onclick="showTab('rush', this)">3. Flash Sale Rush &amp; Seller RLS</button>
+    <button onclick="showTab('reports', this)">4. Reports &amp; Tests</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1 -->
+    <section id="tab-catalog" class="tab active">
+      <div class="card">
+        <h2>Catalog Search (<code>Catalog.usp_SearchProducts</code> — 50,008 products)</h2>
+        <div class="row">
+          <select id="catSel"><option value="">All Categories</option></select>
+          <input id="kwInput" placeholder="Keyword (e.g. Nova, Phone, Hoodie)" style="min-width:220px;" />
+          <select id="provSel"><option value="">All Provinces</option></select>
+          <select id="sortSel">
+            <option value="TopSales">Sort: Top Sales (IX_Product_TopSales)</option>
+            <option value="PriceAsc">Sort: Price Asc (IX_Product_ActiveBrowse)</option>
+            <option value="PriceDesc">Sort: Price Desc</option>
+            <option value="Rating">Sort: Rating (NOEXPAND)</option>
+          </select>
+          <button class="btn" onclick="searchProducts()">Search</button>
+        </div>
+        <div id="prodMsg"></div>
+        <table>
+          <thead><tr><th>ID</th><th>Title</th><th>Price (VND)</th><th>Sold</th><th>Ship From</th><th>Rating</th><th></th></tr></thead>
+          <tbody id="prodRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 2 -->
+    <section id="tab-checkout" class="tab">
+      <div class="card">
+        <h2>Buyer Cart (<code>minh_buyer</code>)</h2>
+        <div class="row">
+          <button class="btn sec" onclick="loadCart()">Refresh Cart</button>
+          <button class="btn sec" onclick="resetCart()">Reset 2-Shop Demo Cart</button>
+        </div>
+        <table>
+          <thead><tr><th>Shop</th><th>Product</th><th>SKU</th><th>Price</th><th>Qty</th><th>Subtotal</th><th>Avail</th></tr></thead>
+          <tbody id="cartRows"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h2>Execute Multi-Shop Split Checkout (<code>Ordering.usp_Checkout</code>)</h2>
+        <div class="row">
+          <select id="payType">
+            <option value="EWallet">EWallet (1 FullOrder Payment)</option>
+            <option value="COD">COD (1 Payment per SubOrder)</option>
+          </select>
+          <select id="shipSel"></select>
+          <select id="voucherSel"><option value="">No Platform Voucher</option></select>
+          <button class="btn" onclick="runCheckout()">Run usp_Checkout</button>
+        </div>
+        <div id="checkoutResult"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3 -->
+    <section id="tab-rush" class="tab">
+      <div class="card">
+        <h2>Flash Sale Concurrency Rush — 15 Concurrent Buyers, Zero Redis</h2>
+        <p style="margin:0 0 10px;color:var(--muted);font-size:12.5px;">
+          Synchronizes 15 threads on a barrier to call <code>Ordering.usp_Checkout</code> at the exact same instant against <code>PULSE-ANC-WHT</code> (<code>allocated_stock = 5</code>, <code>limit_per_user = 1</code>).
+        </p>
+        <button class="btn" id="rushBtn" onclick="runFlashRush()">Fire 15 Concurrent Buyers</button>
+        <div id="rushResult"></div>
+      </div>
+
+      <div class="card">
+        <h2>Seller Center Row-Level Security (<code>Seller.sp_SellerCenterRLS</code> &amp; <code>vw_MyShopSubOrders</code>)</h2>
+        <div class="row">
+          <select id="personaSel" onchange="loadRls()">
+            <option value="none">Unset SESSION_CONTEXT (fail-closed)</option>
+            <option value="tech_packer" selected>TechZone — Packer (no wallet access)</option>
+            <option value="tech_owner">TechZone — Owner (full shop + wallet)</option>
+            <option value="urban_owner">UrbanWear — Owner (Shop 2 only)</option>
+          </select>
+          <button class="btn sec" onclick="loadRls()">Inspect Visible Rows</button>
+          <button class="btn danger" onclick="requestPayout()">Request 50,000 Payout</button>
+        </div>
+        <div id="payoutMsg"></div>
+        <div id="rlsResult"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4 -->
+    <section id="tab-reports" class="tab">
+      <div class="card">
+        <h2>Live Slide 13 Test Runner (Constraints &amp; Transaction Rollback)</h2>
+        <button class="btn" onclick="runTests()">Run Live Tests</button>
+        <div id="testResult" style="margin-top:10px;"></div>
+      </div>
+      <div class="card">
+        <h2>Slide 11 Analytical Reports</h2>
+        <button class="btn sec" onclick="loadReports()">Refresh Reports</button>
+        <div id="reportsResult" style="margin-top:10px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <details class="trace" open>
+    <summary>Live SQL Trace (newest first)</summary>
+    <div id="traceList"></div>
+  </details>
+
+<script>
+const fmt = n => n == null ? '-' : Number(n).toLocaleString('en-US');
+
+function addTrace(t) {
+  if (!t) return;
+  const el = document.getElementById('traceList');
+  const d = document.createElement('div');
+  d.textContent = `[${new Date().toLocaleTimeString()}] (${t.durationMs} ms) ${t.action}  ::  ${t.sql}`;
+  el.prepend(d);
+}
+
+async function api(url, opts) {
+  const res = await fetch(url, opts);
+  const body = await res.json();
+  if (body.trace) addTrace(body.trace);
+  if (!res.ok) throw body.detail || body;
+  return body.data;
+}
+
+function showTab(name, btn) {
+  document.querySelectorAll('.tab').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'checkout') loadCart();
+  if (name === 'rush') loadRls();
+  if (name === 'reports') loadReports();
+}
+
+function renderTable(rows, cols) {
+  if (!rows || !rows.length) return '<div class="msg">0 rows</div>';
+  return `<table><thead><tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>` +
+    rows.map(r => `<tr>${cols.map(c => `<td>${r[c] == null ? '-' : r[c]}</td>`).join('')}</tr>`).join('') +
+    '</tbody></table>';
+}
+
+async function initMeta() {
+  const m = await api('/api/meta');
+  const catSel = document.getElementById('catSel');
+  m.categories.forEach(c => {
+    const o = document.createElement('option');
+    o.value = c.category_id;
+    o.textContent = `${'— '.repeat(c.level - 1)}${c.category_name} (${c.path})`;
+    catSel.appendChild(o);
+  });
+  const provSel = document.getElementById('provSel');
+  m.provinces.forEach(p => {
+    const o = document.createElement('option');
+    o.value = p; o.textContent = p;
+    provSel.appendChild(o);
+  });
+  const shipSel = document.getElementById('shipSel');
+  shipSel.innerHTML = '';
+  m.shippingMethods.forEach(s => {
+    const o = document.createElement('option');
+    o.value = s.shipping_method_id;
+    o.textContent = `${s.carrier_name} ${s.service_tier} (${s.supports_cod ? 'COD OK' : 'NO COD'})`;
+    shipSel.appendChild(o);
+  });
+  const vSel = document.getElementById('voucherSel');
+  vSel.innerHTML = '<option value="">No Platform Voucher</option>';
+  m.vouchers.forEach(v => {
+    const o = document.createElement('option');
+    o.value = v.user_voucher_id;
+    o.textContent = `${v.voucher_code} (${v.discount_mode} ${fmt(v.discount_value)})`;
+    vSel.appendChild(o);
+  });
+  searchProducts();
+}
+
+async function searchProducts() {
+  const p = new URLSearchParams({ sortBy: document.getElementById('sortSel').value, pageSize: '15' });
+  const c = document.getElementById('catSel').value;
+  const k = document.getElementById('kwInput').value.trim();
+  const pr = document.getElementById('provSel').value;
+  if (c) p.set('categoryId', c);
+  if (k) p.set('keyword', k);
+  if (pr) p.set('shipFromProvince', pr);
+  const rows = await api('/api/products?' + p.toString());
+  document.getElementById('prodRows').innerHTML = rows.map(r => `
+    <tr>
+      <td>${r.product_id}</td>
+      <td>${r.product_title}</td>
+      <td>${fmt(r.min_display_price)}</td>
+      <td>${fmt(r.total_sold_count)}</td>
+      <td>${r.ship_from_province || '-'}</td>
+      <td>${r.avg_rating != null ? `★ ${r.avg_rating} (${r.review_count})` : '-'}</td>
+      <td>${r.default_variant_id ? `<button class="btn sec" onclick="addToCart(${r.default_variant_id})">+ Cart</button>` : ''}</td>
+    </tr>`).join('');
+  document.getElementById('prodMsg').innerHTML = `<div class="msg">${rows.length} rows returned</div>`;
+}
+
+async function addToCart(variantId) {
+  await api('/api/cart/add', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({variant_id: variantId, quantity: 1}) });
+  document.getElementById('prodMsg').innerHTML = `<div class="msg ok">Added variant #${variantId} to minh_buyer cart.</div>`;
+}
+
+async function loadCart() {
+  const rows = await api('/api/cart');
+  document.getElementById('cartRows').innerHTML = rows.length ? rows.map(r => `
+    <tr><td>${r.shop_name}</td><td>${r.product_title}</td><td>${r.sku_code}</td>
+        <td>${fmt(r.sale_price)}</td><td>${r.quantity}</td><td>${fmt(r.line_subtotal)}</td><td>${r.available_stock}</td></tr>
+  `).join('') : '<tr><td colspan="7">Cart is empty. Click "Reset 2-Shop Demo Cart".</td></tr>';
+}
+
+async function refreshVouchers() {
+  const m = await api('/api/meta');
+  const vSel = document.getElementById('voucherSel');
+  vSel.innerHTML = '<option value="">No Platform Voucher</option>';
+  m.vouchers.forEach(v => {
+    const o = document.createElement('option');
+    o.value = v.user_voucher_id;
+    o.textContent = `${v.voucher_code} (${v.discount_mode} ${fmt(v.discount_value)})`;
+    vSel.appendChild(o);
+  });
+}
+
+async function resetCart() {
+  await api('/api/cart/reset', { method:'POST' });
+  await refreshVouchers();
+  loadCart();
+}
+
+async function runCheckout() {
+  const out = document.getElementById('checkoutResult');
+  try {
+    const v = document.getElementById('voucherSel').value;
+    const data = await api('/api/checkout', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        payment_method_type: document.getElementById('payType').value,
+        shipping_method_id: Number(document.getElementById('shipSel').value),
+        platform_user_voucher_id: v ? Number(v) : null,
+      })
+    });
+    const payBtns = data.payments.map(p =>
+      `<button class="btn sec" onclick="confirmPay(${p.payment_id})">Confirm Payment #${p.payment_id} (${fmt(p.payment_amount)})</button>`
+    ).join(' ');
+    out.innerHTML = `<div class="msg ok">FullOrder #${data.fullOrderId} created & split into ${data.subOrders.length} SubOrder(s).</div>` +
+      `<h3>SubOrders</h3>${renderTable(data.subOrders, ['suborder_id','shop_id','buyer_paid_subtotal','allocated_platform_discount','order_status_out'])}` +
+      `<h3>Payments</h3>${renderTable(data.payments, ['payment_id','suborder_id','payment_method_type','provider_name','payment_amount','payment_status'])}` +
+      `<div class="row" style="margin-top:8px;">${payBtns}</div>` +
+      `<h3>Inventory Transactions</h3>${renderTable(data.inventoryTransactions, ['transaction_id','variant_id','reference_suborder_id','quantity_delta','transaction_type'])}`;
+    refreshVouchers();
+    loadCart();
+  } catch (err) {
+    out.innerHTML = `<div class="msg err">SQL Error ${err.errorCode || ''}: ${err.message || JSON.stringify(err)}</div>`;
+  }
+}
+
+async function confirmPay(pid) {
+  const out = document.getElementById('checkoutResult');
+  try {
+    const d = await api(`/api/payments/${pid}/confirm`, { method:'POST' });
+    out.innerHTML = `<div class="msg ok">Payment #${pid} confirmed → FullOrder status: <b>${d[0].full_order_status}</b></div>` + out.innerHTML;
+  } catch (err) {
+    out.innerHTML = `<div class="msg err">Error ${err.errorCode || ''}: ${err.message || err}</div>` + out.innerHTML;
+  }
+}
+
+async function runFlashRush() {
+  const btn = document.getElementById('rushBtn');
+  btn.disabled = true;
+  try {
+    const d = await api('/api/flash-rush', { method:'POST' });
+    const a = d.flashItemAfter;
+    document.getElementById('rushResult').innerHTML = `
+      <div class="kpis">
+        <div class="kpi"><div class="lbl">Attempted</div><div class="val">${d.attempted}</div></div>
+        <div class="kpi"><div class="lbl">Succeeded</div><div class="val" style="color:var(--ok)">${d.succeeded}</div></div>
+        <div class="kpi"><div class="lbl">Sold Out (50005)</div><div class="val" style="color:var(--warn)">${d.soldOut50005}</div></div>
+        <div class="kpi"><div class="lbl">Deadlocks (1205)</div><div class="val" style="color:${d.deadlocks1205 ? 'var(--err)' : 'var(--ok)'}">${d.deadlocks1205}</div></div>
+        <div class="kpi"><div class="lbl">Temporal Retries (13535)</div><div class="val" style="color:var(--accent)">${d.temporalRetries13535 || 0}</div></div>
+        <div class="kpi"><div class="lbl">Flash sold_count</div><div class="val">${a.sold_count} / ${a.allocated_stock}</div></div>
+        <div class="kpi"><div class="lbl">SKU reserved / SOH</div><div class="val">${a.stock_reserved} / ${a.stock_on_hand}</div></div>
+      </div>
+      <div class="msg">Note: Error 13535 retries happen when overlapping transactions modify hot stock columns on a temporal table (<code>Catalog.ProductVariant</code>) — Slide 15 candidate split: <code>ProductVariantStock</code>.</div>` +
+      renderTable(d.orders.map(o => ({
+        buyer: o.buyer,
+        result: o.ok ? '<span class="badge ok">SUCCEEDED</span>' : `<span class="badge warn">REJECTED (${o.errorCode})</span>`,
+        fullOrderId: o.fullOrderId,
+        message: o.message
+      })), ['buyer','result','fullOrderId','message']);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function loadRls() {
+  const persona = document.getElementById('personaSel').value;
+  document.getElementById('payoutMsg').innerHTML = '';
+  const d = await api('/api/rls-demo?persona=' + persona);
+  document.getElementById('rlsResult').innerHTML = `
+    <div class="kpis">
+      <div class="kpi"><div class="lbl">Visible Products</div><div class="val">${fmt(d.productCount)}</div></div>
+      <div class="kpi"><div class="lbl">Visible ShopWallets</div><div class="val">${d.walletCount}</div></div>
+      <div class="kpi"><div class="lbl">Visible SubOrders</div><div class="val">${d.subOrderCount}</div></div>
+    </div>
+    <h3>Seller.ShopWallet</h3>${renderTable(d.wallets, ['shop_id','available_balance','payout_bank_name','payout_account_masked'])}
+    <h3>Seller.vw_MyShopSubOrders (Top 5)</h3>${renderTable(d.subOrders, ['suborder_id','shop_id','order_status','buyer_paid_subtotal','net_seller_payout'])}
+    <h3>Catalog.Product (Top 5)</h3>${renderTable(d.products, ['product_id','shop_id','product_title','min_display_price'])}`;
+}
+
+async function requestPayout() {
+  const el = document.getElementById('payoutMsg');
+  try {
+    const d = await api('/api/payout', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ persona: document.getElementById('personaSel').value, amount: 50000 })
+    });
+    el.innerHTML = `<div class="msg ok">Payout #${d.payoutId} created for ${d.persona} (${fmt(d.amount)} VND).</div>`;
+    loadRls();
+  } catch (err) {
+    el.innerHTML = `<div class="msg err">Blocked (${err.errorCode || ''}): ${err.message || JSON.stringify(err)}</div>`;
+  }
+}
+
+async function runTests() {
+  const rows = await api('/api/tests/run', { method:'POST' });
+  document.getElementById('testResult').innerHTML = renderTable(
+    rows.map(r => ({
+      test: r.test,
+      expected: r.expected,
+      status: r.status === 'PASS' ? '<span class="badge ok">PASS</span>' : '<span class="badge err">FAIL</span>',
+      detail: r.detail
+    })),
+    ['test','expected','status','detail']
+  );
+}
+
+async function loadReports() {
+  const r = await api('/api/reports');
+  document.getElementById('reportsResult').innerHTML =
+    `<h3>1. Top-Rated Products (vw_ProductRatingSummary WITH (NOEXPAND))</h3>${renderTable(r.topRatedProducts, ['product_id','product_title','review_count','avg_rating'])}` +
+    `<h3>2. Shop Rating &amp; Wallet Settlement</h3>${renderTable(r.shopSummary, ['shop_id','shop_name','review_count','avg_rating','available_balance'])}` +
+    `<h3>3. Category Subtree Rollups (HIERARCHYID)</h3>${renderTable(r.categoryRollups, ['root_category','product_count','active_count'])}` +
+    `<h3>4. Temporal Price History (FOR SYSTEM_TIME ALL)</h3>${renderTable(r.temporalPriceHistory, ['sku_code','base_price','sale_price','valid_from','valid_to'])}` +
+    `<h3>5. Monthly Partition Distribution ($PARTITION.pf_MonthlyOrder)</h3>${renderTable(r.partitionDistribution, ['partition_number','suborder_count','min_ts','max_ts'])}`;
+}
+
+initMeta();
+</script>
+</body>
+</html>
