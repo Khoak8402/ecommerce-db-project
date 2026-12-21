@@ -216,6 +216,18 @@
         "schemaName": "Seller",
         "x": 3120,
         "y": 1840
+      },
+      {
+        "name": "ShopWallet",
+        "schemaName": "Seller",
+        "x": 48,
+        "y": 5058
+      },
+      {
+        "name": "ShippingMethod",
+        "schemaName": "Ordering",
+        "x": 409.91162109375,
+        "y": 5058
       }
     ],
     "tableGroupCollapseStates": [],
@@ -993,6 +1005,51 @@
         ],
         "secondTableName": "Country",
         "secondSchemaName": "Identity",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "shop_id"
+        ],
+        "firstTableName": "ShopWallet",
+        "firstSchemaName": "Seller",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "shop_id"
+        ],
+        "secondTableName": "Shop",
+        "secondSchemaName": "Seller",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "shop_id"
+        ],
+        "firstTableName": "ShopPayout",
+        "firstSchemaName": "Seller",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "shop_id"
+        ],
+        "secondTableName": "ShopWallet",
+        "secondSchemaName": "Seller",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "shipping_method_id"
+        ],
+        "firstTableName": "SubOrder",
+        "firstSchemaName": "Ordering",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "shipping_method_id"
+        ],
+        "secondTableName": "ShippingMethod",
+        "secondSchemaName": "Ordering",
         "secondRelation": "1",
         "checkPoints": []
       }

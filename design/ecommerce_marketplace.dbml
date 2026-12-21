@@ -59,7 +59,7 @@ Table Identity.UserPersonalInfo {
     (nationality, id_type, national_id_number) [unique]
   }
 
-  Note: '1:0..1 Seller KYC verification record required before opening an Active Shop'
+  Note: '1:0..1 Seller KYC verification record required before opening an Active Shop; CHECK ((kyc_status = Pending AND verified_by_admin_id IS NULL AND verified_timestamp IS NULL) OR (kyc_status IN (Verified, Rejected) AND verified_by_admin_id IS NOT NULL AND verified_timestamp IS NOT NULL))'
 }
 
 Table Identity.UserAddress {
@@ -90,7 +90,7 @@ Table Identity.UserPaymentMethod {
   gateway_token varchar(255) [null, note: 'PCI-DSS vault / OAuth token; NULL for manual bank refund account']
   account_display nvarchar(120) [not null, note: 'Masked card **** 4242, wallet 090***89, or masked bank account']
   holder_name nvarchar(150) [null]
-  expiry_month tinyint [null, note: 'Optional; cards only']
+  expiry_month tinyint [null, note: 'Optional; cards only; CHECK (expiry_month IS NULL OR expiry_month BETWEEN 1 AND 12)']
   expiry_year smallint [null, note: 'Optional; cards only']
   is_default bit [not null, default: 0]
   is_deleted bit [not null, default: 0]
@@ -175,8 +175,9 @@ Table Seller.ShopMember {
 Table Seller.ShopPayout {
   payout_id bigint [pk, increment]
   shop_id bigint [not null]
+  requested_by_user_id bigint [not null, note: 'Owner or Finance staff member who initiated the withdrawal']
   reviewed_by_admin_id bigint [null]
-  payout_amount decimal(18,2) [not null]
+  payout_amount decimal(18,2) [not null, note: 'CHECK (payout_amount > 0)']
   bank_snapshot nvarchar(300) [not null, note: 'Frozen bank details at request time']
   external_transfer_ref varchar(100) [null]
   payout_status varchar(20) [not null, default: 'Requested', note: 'Requested | Approved | Transferred | Rejected']
@@ -233,8 +234,8 @@ Table Catalog.Product {
 
   Indexes {
     (shop_id, status)
-    (category_id, status, min_display_price) [name: 'IX_Product_ActiveBrowse', note: 'Filtered index WHERE status = Active']
-    (category_id, total_sold_count) [name: 'IX_Product_TopSales', note: 'Filtered index WHERE status = Active']
+    (category_id, min_display_price) [name: 'IX_Product_ActiveBrowse', note: 'Filtered index WHERE status = Active INCLUDE (product_title, thumbnail_img_key, total_sold_count, shop_id)']
+    (category_id, total_sold_count) [name: 'IX_Product_TopSales', note: 'Filtered index (total_sold_count DESC) WHERE status = Active INCLUDE (product_title, thumbnail_img_key, min_display_price, shop_id)']
   }
 
   Note: 'Narrow hot SPU table optimized for 8KB page density in Buffer Pool RAM'
@@ -306,11 +307,11 @@ Table Catalog.ProductVariant {
   option_summary nvarchar(255) [null, note: 'Cached label e.g. Black - Size 20 - Extra Box']
   combination_key varchar(255) [not null, note: 'Canonical sorted option_value_ids e.g. 101-201-301']
   variant_img_key varchar(255) [null]
-  base_price decimal(18,2) [not null]
-  sale_price decimal(18,2) [not null]
+  base_price decimal(18,2) [not null, note: 'CHECK (base_price >= 0)']
+  sale_price decimal(18,2) [not null, note: 'CHECK (sale_price >= 0 AND sale_price <= base_price)']
   stock_on_hand int [not null, default: 0, note: 'CHECK (stock_on_hand >= stock_reserved)']
   stock_reserved int [not null, default: 0, note: 'CHECK (stock_reserved >= 0)']
-  weight_grams int [not null, default: 100]
+  weight_grams int [not null, default: 100, note: 'CHECK (weight_grams > 0)']
   dimensions_cm varchar(50) [null, note: 'LxWxH cm']
   is_active bit [not null, default: 1]
   row_version rowversion [not null]
@@ -365,12 +366,12 @@ Table Promotion.Voucher {
   created_by_admin_id bigint [null, note: 'XOR CHECK: (issue_shop_id IS NULL AND created_by_admin_id IS NOT NULL) OR (issue_shop_id IS NOT NULL AND created_by_admin_id IS NULL)']
   voucher_code varchar(32) [unique, not null]
   discount_mode varchar(20) [not null, note: 'FixedAmount | Percentage | FreeShipping']
-  discount_value decimal(18,2) [not null]
+  discount_value decimal(18,2) [not null, note: 'CHECK ((discount_mode = FreeShipping AND discount_value >= 0) OR (discount_mode <> FreeShipping AND discount_value > 0)); CHECK (discount_mode <> Percentage OR discount_value <= 100)']
   max_discount_cap decimal(18,2) [null]
-  min_spend decimal(18,2) [not null, default: 0]
-  usage_quota int [not null]
-  used_count int [not null, default: 0, note: 'CHECK (used_count <= usage_quota)']
-  limit_per_user int [not null, default: 1]
+  min_spend decimal(18,2) [not null, default: 0, note: 'CHECK (min_spend >= 0)']
+  usage_quota int [not null, note: 'CHECK (usage_quota > 0)']
+  used_count int [not null, default: 0, note: 'CHECK (used_count >= 0 AND used_count <= usage_quota)']
+  limit_per_user int [not null, default: 1, note: 'CHECK (limit_per_user > 0)']
   valid_start_timestamp datetime2 [not null]
   valid_end_timestamp datetime2 [not null, note: 'CHECK (valid_end_timestamp > valid_start_timestamp)']
   is_active bit [not null, default: 1]
@@ -403,10 +404,10 @@ Table Promotion.FlashSaleItem {
   flash_item_id bigint [pk, increment]
   campaign_id int [not null]
   variant_id bigint [not null]
-  flash_price decimal(18,2) [not null]
-  allocated_stock int [not null]
-  sold_count int [not null, default: 0, note: 'CHECK (sold_count <= allocated_stock)']
-  limit_per_user int [not null, default: 1]
+  flash_price decimal(18,2) [not null, note: 'CHECK (flash_price > 0)']
+  allocated_stock int [not null, note: 'CHECK (allocated_stock > 0)']
+  sold_count int [not null, default: 0, note: 'CHECK (sold_count >= 0 AND sold_count <= allocated_stock)']
+  limit_per_user int [not null, default: 1, note: 'CHECK (limit_per_user > 0)']
   approval_status varchar(20) [not null, default: 'Pending', note: 'Pending | Approved | Rejected']
 
   Indexes {
@@ -423,11 +424,15 @@ Table Ordering.ShippingMethod {
   shipping_method_id int [pk, increment]
   carrier_name nvarchar(80) [not null, note: 'SPX | GHN | GHTK']
   service_tier varchar(30) [not null, note: 'Instant | Express | Standard | Bulky']
-  base_fee decimal(18,2) [not null]
-  fee_per_kg decimal(18,2) [not null]
-  max_weight_grams int [not null]
+  base_fee decimal(18,2) [not null, note: 'CHECK (base_fee >= 0)']
+  fee_per_kg decimal(18,2) [not null, note: 'CHECK (fee_per_kg >= 0)']
+  max_weight_grams int [not null, note: 'CHECK (max_weight_grams > 0)']
   supports_cod bit [not null, default: 1]
   is_active bit [not null, default: 1]
+
+  Indexes {
+    (carrier_name, service_tier) [unique, name: 'UX_ShippingMethod_CarrierTier']
+  }
 
   Note: 'Admin-managed carrier rate cards; protected via object-level SQL Database Role grants to OperationsAdmin'
 }
@@ -448,12 +453,12 @@ Table Ordering.CartItem {
 Table Ordering.FullOrder {
   full_order_id bigint [pk, increment]
   buyer_id bigint [not null]
-  platform_voucher_id bigint [null]
+  platform_user_voucher_id bigint [null, note: 'References claimed Promotion.UserVoucher row for deterministic rollback when limit_per_user > 1']
   total_merchandise_amount decimal(18,2) [not null]
   total_shipping_fee decimal(18,2) [not null]
   total_shop_discount decimal(18,2) [not null, default: 0]
   total_platform_discount decimal(18,2) [not null, default: 0]
-  final_payable_amount decimal(18,2) [not null]
+  final_payable_amount decimal(18,2) [not null, note: 'CHECK (final_payable_amount >= 0)']
   payment_method_type varchar(24) [not null, note: 'COD | CreditCard | DebitCard | EWallet | BankTransferQR']
   payment_status varchar(24) [not null, default: 'Unpaid', note: 'Unpaid | CODPending | Paid | PartiallyRefunded | Refunded | Cancelled | Expired']
   checkout_timestamp datetime2 [not null, default: `SYSDATETIME()`]
@@ -469,26 +474,27 @@ Table Ordering.SubOrder {
   full_order_id bigint [not null]
   shop_id bigint [not null]
   shipping_method_id int [not null]
-  shop_voucher_id bigint [null]
+  shop_user_voucher_id bigint [null, note: 'References claimed Promotion.UserVoucher row for deterministic rollback when limit_per_user > 1']
   merchandise_subtotal decimal(18,2) [not null]
-  total_weight_grams int [not null]
+  total_weight_grams int [not null, note: 'CHECK (total_weight_grams > 0)']
   shipping_fee decimal(18,2) [not null]
   shop_discount_amount decimal(18,2) [not null, default: 0]
   allocated_platform_discount decimal(18,2) [not null, default: 0]
   buyer_paid_subtotal decimal(18,2) [not null]
-  commission_rate_snapshot decimal(5,4) [not null, default: 0.0500, note: 'Frozen platform commission rate at checkout']
+  commission_rate_snapshot decimal(5,4) [not null, default: 0.0500, note: 'Frozen platform commission rate at checkout; CHECK (commission_rate_snapshot BETWEEN 0 AND 1)']
   net_seller_payout decimal(18,2) [not null]
   settlement_status varchar(24) [not null, default: 'Pending', note: 'Pending | SettledToShopBalance | ForfeitedByRefund']
   order_status varchar(24) [not null, default: 'PendingPayment', note: 'PendingPayment | Confirmed | Packed | Shipped | Delivered | Completed | Cancelled | ReturnInProgress | Refunded']
   tracking_number varchar(80) [null]
-  pickup_address_snapshot_json nvarchar(max) [not null]
-  shipping_address_snapshot_json nvarchar(max) [not null]
+  pickup_address_snapshot_json nvarchar(max) [not null, note: 'CHECK (ISJSON = 1)']
+  shipping_address_snapshot_json nvarchar(max) [not null, note: 'CHECK (ISJSON = 1)']
   completed_timestamp datetime2 [null]
 
   Indexes {
     (suborder_id, order_timestamp) [pk]
     (shop_id, order_status, order_timestamp)
-    full_order_id
+    full_order_id [name: 'IX_SubOrder_FullOrder', note: 'Partition-aligned on ps_MonthlyOrder(order_timestamp)']
+    (full_order_id, shop_id, order_timestamp) [unique, name: 'UX_SubOrder_FullOrderShop']
   }
 
   Note: 'Per-shop fulfillment split; monthly range partitioned on order_timestamp'
@@ -511,6 +517,8 @@ Table Ordering.OrderItem {
   Indexes {
     (order_item_id, order_timestamp) [pk]
     (suborder_id, order_timestamp)
+    (flash_item_id, order_timestamp) [name: 'IX_OrderItem_FlashItem', note: 'Filtered partition-aligned index WHERE flash_item_id IS NOT NULL INCLUDE (suborder_id, quantity)']
+    (variant_id, order_timestamp) [name: 'IX_OrderItem_Variant', note: 'Partition-aligned index INCLUDE (quantity, line_total)']
   }
 }
 
@@ -533,11 +541,13 @@ Table Ordering.OrderStatusLog {
 Table Ordering.Payment {
   payment_id bigint [pk, increment]
   full_order_id bigint [not null]
+  suborder_id bigint [null, note: 'NOT NULL for per-SubOrder COD collection; NULL for unified online checkout on FullOrder']
+  order_timestamp datetime2 [null, note: 'Partition key aligned with SubOrder when payment_method_type = COD']
   user_payment_method_id bigint [null, note: 'NULL for COD, dynamic BankTransferQR, or un-saved one-time card checkout']
   payment_method_type varchar(24) [not null, note: 'COD | CreditCard | DebitCard | EWallet | BankTransferQR']
   provider_name nvarchar(60) [null, note: 'Gateway or COD courier e.g. VNPay, MoMo, Visa, SPX_COD, GHN_COD']
   payment_method_snapshot nvarchar(120) [null, note: 'Frozen display e.g. Visa **** 4242, MoMo 090***89, Cash on Delivery']
-  payment_amount decimal(18,2) [not null]
+  payment_amount decimal(18,2) [not null, note: 'CHECK (payment_amount > 0)']
   currency_code char(3) [not null, default: 'VND']
   external_transaction_ref varchar(120) [null, note: 'Gateway txn ID or courier COD remittance ref']
   payment_status varchar(20) [not null, default: 'Pending', note: 'Pending | Succeeded | Failed | Cancelled']
@@ -546,21 +556,24 @@ Table Ordering.Payment {
 
   Indexes {
     full_order_id [name: 'IX_Payment_FullOrder']
-    full_order_id [name: 'UX_Payment_OneSucceeded', note: 'Unique filtered index WHERE payment_status = Succeeded to prevent double-charging']
+    full_order_id [name: 'UX_Payment_FullOrder_Succeeded', note: 'Unique filtered index WHERE payment_status = Succeeded AND suborder_id IS NULL']
+    (suborder_id, order_timestamp) [name: 'UX_Payment_SubOrder_Succeeded', note: 'Unique filtered index WHERE payment_status = Succeeded AND suborder_id IS NOT NULL']
   }
+
+  Note: 'CHECK ((payment_method_type = COD AND suborder_id IS NOT NULL AND order_timestamp IS NOT NULL) OR (payment_method_type <> COD AND suborder_id IS NULL AND order_timestamp IS NULL)); cross-order SubOrder.full_order_id = Payment.full_order_id enforced in usp_Checkout'
 }
 
 Table Ordering.ReturnRequest {
   return_request_id bigint [pk, increment]
   order_item_id bigint [not null]
   order_timestamp datetime2 [not null]
-  return_quantity int [not null, note: 'CHECK (return_quantity > 0 and <= OrderItem.quantity)']
+  return_quantity int [not null, note: 'CHECK (return_quantity > 0); cumulative SUM <= OrderItem.quantity enforced in usp_CreateReturnRequest with UPDLOCK, ROWLOCK']
   request_type varchar(20) [not null, note: 'ReturnAndRefund | RefundOnly']
   reason_category varchar(40) [not null]
   description nvarchar(1000) [not null]
-  evidence_media_keys_json nvarchar(max) [null]
-  requested_refund_amount decimal(18,2) [not null]
-  approved_refund_amount decimal(18,2) [null]
+  evidence_media_keys_json nvarchar(max) [null, note: 'CHECK (evidence_media_keys_json IS NULL OR ISJSON = 1)']
+  requested_refund_amount decimal(18,2) [not null, note: 'CHECK (requested_refund_amount > 0)']
+  approved_refund_amount decimal(18,2) [null, note: 'CHECK (approved_refund_amount IS NULL OR (approved_refund_amount > 0 AND approved_refund_amount <= requested_refund_amount))']
   return_carrier nvarchar(80) [null]
   return_tracking_number varchar(80) [null]
   resolution_status varchar(24) [not null, default: 'PendingShop', note: 'PendingShop | AwaitingReturnShipment | Inspecting | EscalatedToAdmin | Approved | Rejected']
@@ -585,7 +598,7 @@ Table Ordering.Refund {
   refund_method_type varchar(24) [not null, default: 'OriginalMethod', note: 'OriginalMethod | BankTransfer | EWallet']
   refund_destination_note nvarchar(200) [null, note: 'Original gateway ref or buyer bank/e-wallet details for COD refunds']
   trigger_type varchar(24) [not null, note: 'PreShipCancel | ApprovedReturn | DeliveryFailed']
-  refund_amount decimal(18,2) [not null]
+  refund_amount decimal(18,2) [not null, note: 'CHECK (refund_amount > 0)']
   external_refund_ref varchar(120) [null]
   refund_status varchar(20) [not null, default: 'Pending', note: 'Pending | Processing | Succeeded | Failed']
   created_timestamp datetime2 [not null, default: `SYSDATETIME()`]
@@ -604,7 +617,7 @@ Table Ordering.Review {
   order_timestamp datetime2 [not null]
   rating tinyint [not null, note: 'CHECK (rating BETWEEN 1 AND 5)']
   comment nvarchar(1000) [null]
-  media_keys_json nvarchar(max) [null]
+  media_keys_json nvarchar(max) [null, note: 'CHECK (media_keys_json IS NULL OR ISJSON = 1)']
   seller_reply nvarchar(1000) [null]
   replied_timestamp datetime2 [null]
   is_hidden_by_admin bit [not null, default: 0]
@@ -618,7 +631,7 @@ Table Ordering.Review {
 }
 
 // ============================================================================
-// RELATIONSHIPS (FOREIGN KEYS) - 3NF / BCNF NORMALIZED (52 REFS)
+// RELATIONSHIPS (FOREIGN KEYS) - 3NF / BCNF NORMALIZED (54 REFS)
 // ============================================================================
 
 // Domain 1: Identity & Admin
@@ -635,6 +648,7 @@ Ref: Seller.ShopAddress.country_id > Identity.Country.country_id
 Ref: Seller.ShopMember.shop_id > Seller.Shop.shop_id
 Ref: Seller.ShopMember.user_id > Identity.User.user_id
 Ref: Seller.ShopPayout.shop_id > Seller.ShopWallet.shop_id
+Ref: Seller.ShopPayout.(shop_id, requested_by_user_id) > Seller.ShopMember.(shop_id, user_id)
 Ref: Seller.ShopPayout.reviewed_by_admin_id > Identity.AdminAccount.admin_id
 
 // Domain 3: Catalog, Variations & Inventory
@@ -665,16 +679,17 @@ Ref: Promotion.FlashSaleItem.variant_id > Catalog.ProductVariant.variant_id
 Ref: Ordering.CartItem.buyer_id > Identity.User.user_id
 Ref: Ordering.CartItem.variant_id > Catalog.ProductVariant.variant_id
 Ref: Ordering.FullOrder.buyer_id > Identity.User.user_id
-Ref: Ordering.FullOrder.platform_voucher_id > Promotion.Voucher.voucher_id
+Ref: Ordering.FullOrder.platform_user_voucher_id > Promotion.UserVoucher.user_voucher_id
 Ref: Ordering.SubOrder.full_order_id > Ordering.FullOrder.full_order_id
 Ref: Ordering.SubOrder.shop_id > Seller.Shop.shop_id
 Ref: Ordering.SubOrder.shipping_method_id > Ordering.ShippingMethod.shipping_method_id
-Ref: Ordering.SubOrder.shop_voucher_id > Promotion.Voucher.voucher_id
+Ref: Ordering.SubOrder.shop_user_voucher_id > Promotion.UserVoucher.user_voucher_id
 Ref: Ordering.OrderItem.(suborder_id, order_timestamp) > Ordering.SubOrder.(suborder_id, order_timestamp)
 Ref: Ordering.OrderItem.variant_id > Catalog.ProductVariant.variant_id
 Ref: Ordering.OrderItem.flash_item_id > Promotion.FlashSaleItem.flash_item_id
 Ref: Ordering.OrderStatusLog.(suborder_id, order_timestamp) > Ordering.SubOrder.(suborder_id, order_timestamp)
 Ref: Ordering.Payment.full_order_id > Ordering.FullOrder.full_order_id
+Ref: Ordering.Payment.(suborder_id, order_timestamp) > Ordering.SubOrder.(suborder_id, order_timestamp)
 Ref: Ordering.Payment.user_payment_method_id > Identity.UserPaymentMethod.user_payment_method_id
 Ref: Ordering.ReturnRequest.(order_item_id, order_timestamp) > Ordering.OrderItem.(order_item_id, order_timestamp)
 Ref: Ordering.ReturnRequest.arbitrated_by_admin_id > Identity.AdminAccount.admin_id

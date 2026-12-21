@@ -1,7 +1,7 @@
 # Architecture, Schema & T-SQL Review Suggestions
 
 > **Review Scope:** `AGENTS.md`, `docs/project_specification.md`, `design/ecommerce_marketplace.dbml`, and `design/ecommerce_user_core_summary.dbml` (baseline commit `bbbd228`).
-> **Status:** Proposal for team review — per `AGENTS.md` §3, no baseline schema files were modified yet. Approved items should be applied together across `design/ecommerce_marketplace.dbml`, `docs/project_specification.md`, and `design/ecommerce_user_core_summary.dbml`.
+> **Status:** **Approved changes applied** — Items #1 (Option A), #2, #3, #4 (refined: `refund_status <> 'Failed'`), #5 (Option B — trade-off documented, 36 tables retained), #6 (2 `OrderItem` indexes), #7, #8, #9, #10 (refined: `FreeShipping` `discount_value >= 0`), plus `IX_Product_ActiveBrowse` cleanup and RLS/partition notes have been applied across `design/ecommerce_marketplace.dbml`, `design/ecommerce_user_core_summary.dbml`, `docs/project_specification.md`, and `AGENTS.md`. Deferred for post-course iteration: #5 Option A (`Catalog.ProductVariantStock` split) and optional `Catalog.InventoryTransaction.reference_order_timestamp`.
 
 ---
 
