@@ -18,6 +18,10 @@ Guidance for AI agents working in this repository. Read this before modifying an
 | `design/ecommerce_user_core_summary.dbml` | Buyer-journey summary ERD (20 tables, 28 FKs, 4 schemas) | Keep shared column names & data types synced with the main DBML. Keep out `Seller.*`, `Identity.AdminAccount`, `Identity.UserPersonalInfo`, and Shop/Admin FK columns unless the user asks to expand the summary scope. |
 | `design/*.dbdiagram` | `dbdiagram.io` visual layout JSON files | **Do not hand-edit.** Regenerate/re-arrange inside `dbdiagram.io`. |
 | `design/Ecom Database ERD draft.png` | Original conceptual ERD reference | Read-only historical reference. |
+| `docs/implementation_plan.md` | **Active app implementation roadmap (Phases 1–5)** | Read before implementing Phases 2–5. Track owner/status and follow shared contracts there. |
+| `sql/00_reset_database.sql` – `05_test_cases.sql` | Baseline DDL, indexes/views/RLS, SP 1–10, 50k seed, Slide 13 tests | **Keep untouched.** Reuse as-is. |
+| `sql/06_app_procedures.sql` | Additive Phase 1 SPs (SP 11–19), grants, Admin principals, queue seed | Done. Extends `EcommerceMarketplace` without modifying `sql/00`–`05`. |
+| `demo/` (`demo/app/`, `demo/mock-ui/`) | Existing FastAPI lab (`:8000`) & standalone FE mock | **Keep intact.** Do not modify or break; main backend runs on `:8001`. |
 
 ## 3. Current Design Decisions (Baseline — Open to Suggestions)
 
@@ -80,3 +84,15 @@ After modifying any `.dbml` file or `docs/project_specification.md`:
    - Main DBML: **36 tables, 54 refs, 52 indexes, 36 unique TableGroup entries, 0 errors**
    - Summary DBML: **20 tables, 28 refs, 28 indexes, 20 unique TableGroup entries, 0 errors**
    - Spec §5.2 parity: **36 tables checked, 0 mismatches**
+
+## 6. Implementation Handoff for Teammate Agents
+
+To continue building the full 3-portal application (**FastAPI + pyodbc** backend on `:8001`, **React + TypeScript + Vite** frontend on `:5173`):
+
+1. **Read [`docs/implementation_plan.md`](docs/implementation_plan.md) first** — it lists which phases are **Done** (Phase 1), what remains (**Phases 2–5**), file **Owned Paths** per phase, and exact **Done criteria**.
+2. **Respect boundaries:** Only edit files inside your assigned phase's **Owned Paths**. Leave `demo/`, `sql/00`–`05`, `design/`, and `docs/project_specification.md` untouched.
+3. **Follow the shared contracts** in `docs/implementation_plan.md`:
+   - Persona headers: `X-Persona-Type` (`buyer` | `seller` | `admin`), `X-Persona-Id`, and `X-Shop-Id` (for `seller`).
+   - API envelope: `{ "data": ..., "trace": { "action", "sql", "durationMs" } }`.
+   - Security: Wrap Seller queries in `EXECUTE AS USER = 'seller_center_user'` + `sp_set_session_context` and Admin queries in the loginless role principals from `sql/06_app_procedures.sql`, always calling `REVERT` in `finally`.
+4. **Update status:** After verifying your phase, mark your row **Done** in `docs/implementation_plan.md`.
